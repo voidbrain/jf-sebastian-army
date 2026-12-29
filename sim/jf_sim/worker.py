@@ -12,7 +12,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import BinaryIO
+from typing import BinaryIO, NoReturn
 
 from jsonschema import Draft202012Validator
 
@@ -48,7 +48,8 @@ def read_message(source: BinaryIO) -> dict | None:
     return message
 
 
-def main(simulate: Simulate = stand_in.simulate) -> int:
+def answer(simulate: Simulate) -> int:
+    """Serve one run and return the exit code."""
     # The real output is for messages alone: whatever a library prints goes to standard error.
     output = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)
@@ -92,8 +93,12 @@ def main(simulate: Simulate = stand_in.simulate) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    code = main()
-    # Not sys.exit: the thread that waits for a stop still holds standard input, and Python stumbles over it.
+def main(simulate: Simulate = stand_in.simulate) -> NoReturn:
+    code = answer(simulate)
+    # Not sys.exit: the thread that waits for a stop may still hold standard input, and Python aborts over it.
     sys.stderr.flush()
     os._exit(code)
+
+
+if __name__ == "__main__":
+    main()

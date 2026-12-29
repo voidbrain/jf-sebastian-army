@@ -66,7 +66,7 @@ test('a scenario that does not exist is told in the words of the simulation', as
 const simulating = (python: string) => ({
   workerArgs: [
     '-c',
-    `import os, time\nfrom jf_sim import stand_in, worker\ndef simulate(request, stopping):\n${python}\nos._exit(worker.main(simulate))`,
+    `import time\nfrom jf_sim import stand_in, worker\ndef simulate(request, stopping):\n${python}\nworker.main(simulate)`,
   ],
 });
 

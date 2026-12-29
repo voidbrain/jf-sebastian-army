@@ -17,7 +17,7 @@ def work(lines: str, simulation: str | None = None) -> tuple[int, list[dict], st
     """Run the worker on these input lines, with another simulation when one is given."""
     how = ["-m", "jf_sim.worker"]
     if simulation:
-        how = ["-c", f"from jf_sim import worker\n{simulation}\nraise SystemExit(worker.main(simulate))"]
+        how = ["-c", f"from jf_sim import worker\n{simulation}\nworker.main(simulate)"]
     done = subprocess.run(
         [sys.executable, *how], cwd=SIM, input=lines, capture_output=True, text=True, timeout=30, check=False
     )
