@@ -25,9 +25,20 @@ def work(lines: str, simulation: str | None = None) -> tuple[int, list[dict], st
 
 
 def test_the_end_of_the_input_stops_a_run():
-    code, messages, _ = work(json.dumps({**REQUEST, "durationS": 3600}) + "\n")
-    assert code == 0
-    assert messages[-1] == {"type": "stopped", "run": "run-1"}
+    endless = "def simulate(request, stopping):\n    while not stopping(): pass\n    yield from ()\n"
+    code, messages, _ = work(json.dumps(REQUEST) + "\n", endless)
+    assert (code, messages) == (0, [{"type": "stopped", "run": "run-1"}])
+
+
+def test_a_simulation_that_does_not_listen_ends_after_the_grace_time():
+    deaf = (
+        "import time\n"
+        "worker.GRACE_S = 0.2\n"
+        "def simulate(request, stopping):\n"
+        "    time.sleep(25)\n"
+        "    yield from ()\n"
+    )
+    assert work(json.dumps(REQUEST) + "\n", deaf)[:2] == (1, [])
 
 
 @pytest.mark.parametrize(

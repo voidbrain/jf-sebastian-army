@@ -42,5 +42,12 @@
   "category": "code",
   "areas": [
     "foundation"
-  ]
+  ],
+  "prs": [
+    {
+      "pr": 1,
+      "note": "implemented"
+    }
+  ],
+  "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test"
 }

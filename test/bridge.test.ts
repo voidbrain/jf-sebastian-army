@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import { BridgeError, runSimulation, type BridgeErrorCode, type RunRequest } from '../src/bridge.ts';
 
 const request: RunRequest = { run: 'run-1', scenario: 'stand-in', seed: 7, durationS: 5 };
-const ENDLESS = 3600;
 
 const refuses = (code: BridgeErrorCode, text: RegExp) => (error: unknown) => {
   assert.ok(error instanceof BridgeError, String(error));
@@ -63,13 +62,25 @@ test('a scenario that does not exist is told in the words of the simulation', as
   );
 });
 
-test('a stop ends the real worker cleanly, long before the grace time', async () => {
+/** The real worker with an invented simulation in place of the stand-in. */
+const simulating = (python: string) => ({
+  workerArgs: [
+    '-c',
+    `import os, time\nfrom jf_sim import stand_in, worker\ndef simulate(request, stopping):\n${python}\nos._exit(worker.main(simulate))`,
+  ],
+});
+
+test('a stop ends the real worker by itself, long before the grace time', async () => {
   const stop = new AbortController();
   const started = performance.now();
-  const result = await runSimulation(
-    { ...request, durationS: ENDLESS },
-    { signal: stop.signal, onProgress: () => stop.abort(), limits: { graceMs: 30_000, outputBytes: 1e9 } },
-  );
+  const result = await runSimulation(request, {
+    ...simulating(`    while not stopping():
+        yield {"type": "progress", "run": request["run"], "simulatedS": 0}
+        time.sleep(0.01)`),
+    signal: stop.signal,
+    onProgress: () => stop.abort(),
+    limits: { graceMs: 30_000 },
+  });
   assert.deepEqual(result, { outcome: 'stopped' });
   assert.ok(performance.now() - started < 20_000);
 });
@@ -79,14 +90,9 @@ test('a run that is stopped before it starts does not start', async () => {
 });
 
 test('what a library prints does not reach the messages', async () => {
-  const noisy = `from jf_sim import stand_in, worker
-def simulate(request, stopping):
-    print("from a library", flush=True)
-    yield from stand_in.simulate(request, stopping)
-import os
-os._exit(worker.main(simulate))`;
-  const result = await runSimulation(request, { workerArgs: ['-c', noisy] });
-  assert.equal(result.outcome, 'finished');
+  const noisy = simulating(`    print("from a library", flush=True)
+    yield from stand_in.simulate(request, stopping)`);
+  assert.equal((await runSimulation(request, noisy)).outcome, 'finished');
 });
 
 // Both sides read the one schema: what Node would refuse to send, the worker refuses to take.
@@ -171,6 +177,64 @@ for (const [name, python, code, text] of misbehaviour)
   test(`Node refuses ${name}`, async () => {
     await assert.rejects(runSimulation(request, worker(python)), refuses(code, text));
   });
+
+test('what the worker starts ends with it, and the run does not wait for it', async () => {
+  for (const output of ['', ', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL']) {
+    let pid = 0;
+    const started = performance.now();
+    await assert.rejects(
+      runSimulation(request, {
+        ...worker(`import subprocess
+child = subprocess.Popen(["sleep", "30"]${output})
+print(json.dumps({"type": "progress", "run": "run-1", "simulatedS": child.pid}), flush=True)
+sys.exit(3)`),
+        onProgress: ({ simulatedS }) => (pid = simulatedS),
+      }),
+      refuses('process', /exit code 3/),
+    );
+    assert.ok(performance.now() - started < 20_000);
+    assert.ok(pid > 0);
+    // The system removes a killed orphan a moment later.
+    for (let i = 0; alive(pid) && i < 100; i++) await new Promise((done) => setTimeout(done, 50));
+    assert.equal(alive(pid), false);
+  }
+});
+
+test('an error of the caller while it takes progress ends the run and is given back', async () => {
+  const own = new Error('the page is gone');
+  const onProgress = () => {
+    throw own;
+  };
+  await assert.rejects(runSimulation(request, { onProgress }), (error) => error === own);
+});
+
+test('a stop is a stop, also when the time limit passes meanwhile', async () => {
+  const stop = new AbortController();
+  const result = await runSimulation(request, {
+    ...worker(`print(json.dumps({"type": "progress", "run": "run-1", "simulatedS": 0}), flush=True)
+sys.stdin.readline()
+time.sleep(1.5)
+print('{"type": "stopped", "run": "run-1"}')`),
+    signal: stop.signal,
+    onProgress: () => stop.abort(),
+    limits: { timeMs: 1000, graceMs: 30_000 },
+  });
+  assert.deepEqual(result, { outcome: 'stopped' });
+});
+
+test('a crash after a stop is told as a crash', async () => {
+  const stop = new AbortController();
+  await assert.rejects(
+    runSimulation(request, {
+      ...worker(`print(json.dumps({"type": "progress", "run": "run-1", "simulatedS": 0}), flush=True)
+sys.stdin.readline()
+sys.exit("disk full")`),
+      signal: stop.signal,
+      onProgress: () => stop.abort(),
+    }),
+    refuses('process', /disk full/),
+  );
+});
 
 test('the worker does not see the environment of Node', async () => {
   process.env.JF_TEST_TOKEN = 'invented';

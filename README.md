@@ -16,7 +16,7 @@ The idea of a small two-wheeler with legs came from [a public model](https://www
 
 ## Run it
 
-Needs Node 24 and [uv](https://docs.astral.sh/uv/), which brings the right Python.
+Needs Node 24 (24.2 or later) and [uv](https://docs.astral.sh/uv/), which brings the right Python.
 
 ```bash
 npm ci

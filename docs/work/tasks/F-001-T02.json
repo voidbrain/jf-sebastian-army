@@ -9,7 +9,7 @@
     "Harness 18.0.1 is applied; check:harness finds no difference in a copied file",
     "check:rules finds no rule without an answer",
     "CI runs format, lint, types and tests for Node, and Ruff and pytest for Python, with every action pinned to a commit",
-    "No code can open a link to a real robot: check:simulation-only refuses it, and a test breaks the rule in every way the check knows"
+    "Code that opens a link to a real robot is refused by check:simulation-only, and tests break the rule by import, by dependency and by the usual ways round"
   ],
   "dependsOn": [],
   "resources": [
@@ -41,5 +41,12 @@
   "category": "code",
   "areas": [
     "foundation"
-  ]
+  ],
+  "prs": [
+    {
+      "pr": 1,
+      "note": "implemented"
+    }
+  ],
+  "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test"
 }

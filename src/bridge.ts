@@ -55,7 +55,7 @@ interface Limits {
 
 const LIMITS: Limits = { timeMs: 60_000, graceMs: 2_000, messageBytes: 64 * 1024, outputBytes: 4 * 1024 * 1024 };
 
-/** What went wrong: a limit (time, size), a wrong message, a failure the simulation reported, or its process. */
+/** What went wrong: a limit (time, or the size of one message or of all of them), a wrong message, a failure the simulation reported, or its process. */
 export type BridgeErrorCode = 'request' | 'time' | 'size' | 'message' | 'simulation' | 'process';
 
 export class BridgeError extends Error {
@@ -84,25 +84,47 @@ export async function runSimulation(request: RunRequest, options: RunOptions = {
     throw new BridgeError('process', 'The Python packages are not installed. Run `npm run sim:install`.');
 
   // The worker gets PATH and nothing else of this environment: no key or token reaches a simulation.
-  const worker = spawn(PYTHON, workerArgs, { cwd: SIM_FOLDER, env: { PATH: process.env.PATH } });
+  // It leads a process group of its own, so whatever it starts ends with it.
+  const worker = spawn(PYTHON, workerArgs, { cwd: SIM_FOLDER, env: { PATH: process.env.PATH }, detached: true });
 
   return new Promise((resolve, reject) => {
-    let failure: BridgeError | undefined;
+    let failure: unknown;
     let last: Exclude<FromWorker, Progress> | undefined;
     let unread = Buffer.alloc(0);
     let received = 0;
     let stderr = '';
     let grace: NodeJS.Timeout | undefined;
+    let killed = false;
+
+    const kill = () => {
+      try {
+        if (worker.pid) process.kill(-worker.pid, 'SIGKILL');
+      } catch {
+        // The whole group has ended already.
+      }
+    };
 
     const fail = (code: BridgeErrorCode, text: string) => {
       failure ??= new BridgeError(code, text);
-      worker.kill('SIGKILL');
+      kill();
     };
     const stop = () => {
       if (grace) return;
       worker.stdin.end(`${JSON.stringify({ type: 'stop', run: request.run })}\n`);
-      grace = setTimeout(() => worker.kill('SIGKILL'), limits.graceMs);
+      grace = setTimeout(() => {
+        killed = true;
+        kill();
+      }, limits.graceMs);
     };
+    const stopForCaller = () => {
+      clearTimeout(timer);
+      stop();
+    };
+    // First of all: without a listener, a process that cannot start would end Node.
+    worker.on('error', (error) => {
+      failure ??= new BridgeError('process', `The simulation could not start: ${error.message}`);
+    });
+
     const timer = setTimeout(() => {
       failure ??= new BridgeError('time', `The simulation took longer than ${limits.timeMs / 1000} s and was stopped.`);
       stop();
@@ -120,8 +142,16 @@ export async function runSimulation(request: RunRequest, options: RunOptions = {
       if (last) return fail('message', 'The simulation sent a message after its last one.');
       if ('run' in parsed && parsed.run !== request.run)
         return fail('message', 'The simulation answered for another run.');
-      if (parsed.type === 'progress') onProgress?.(parsed);
-      else last = parsed;
+      if (parsed.type !== 'progress') {
+        last = parsed;
+        return;
+      }
+      try {
+        onProgress?.(parsed);
+      } catch (error) {
+        failure = error;
+        kill();
+      }
     };
 
     worker.stdout.on('data', (chunk: Buffer) => {
@@ -144,25 +174,23 @@ export async function runSimulation(request: RunRequest, options: RunOptions = {
     });
     // A worker that ended early closes its input; how it ended is told by `close`.
     worker.stdin.on('error', () => {});
-    worker.on('error', (error) => {
-      failure ??= new BridgeError('process', `The simulation could not start: ${error.message}`);
-    });
 
+    worker.on('exit', kill);
     worker.on('close', (code) => {
       clearTimeout(timer);
       clearTimeout(grace);
-      signal?.removeEventListener('abort', stop);
+      signal?.removeEventListener('abort', stopForCaller);
       if (failure) reject(failure);
       else if (last?.type === 'failed') reject(new BridgeError('simulation', last.message));
       else if (last?.type === 'report' && code === 0) resolve({ outcome: 'finished', report: last });
-      else if (signal?.aborted) resolve({ outcome: 'stopped' });
+      else if (signal?.aborted && (killed || (last?.type === 'stopped' && code === 0))) resolve({ outcome: 'stopped' });
       else
         reject(
           new BridgeError('process', `The simulation ended without a report (exit code ${code}). ${stderr}`.trim()),
         );
     });
 
-    signal?.addEventListener('abort', stop, { once: true });
+    signal?.addEventListener('abort', stopForCaller, { once: true });
     worker.stdin.write(`${JSON.stringify(message)}\n`);
   });
 }

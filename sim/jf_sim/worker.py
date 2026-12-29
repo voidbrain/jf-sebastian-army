@@ -7,9 +7,9 @@ schema.
 
 import json
 import os
-import signal
 import sys
 import threading
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import BinaryIO
@@ -20,6 +20,7 @@ from jf_sim import stand_in
 
 SCHEMA = json.loads((Path(__file__).parents[2] / "schema" / "run-messages.schema.json").read_text("utf-8"))
 MAX_REQUEST_BYTES = 64 * 1024
+GRACE_S = 5
 
 Simulate = Callable[[dict, Callable[[], bool]], Iterator[dict]]
 
@@ -51,8 +52,6 @@ def main(simulate: Simulate = stand_in.simulate) -> int:
     # The real output is for messages alone: whatever a library prints goes to standard error.
     output = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)
-    # Ctrl-C in a terminal reaches this process too; Node decides, and tells it with a stop message.
-    signal.signal(signal.SIGINT, signal.SIG_IGN)
 
     def send(message: dict) -> None:
         check("fromWorker", message)
@@ -68,6 +67,9 @@ def main(simulate: Simulate = stand_in.simulate) -> int:
         except ValueError:
             pass
         stopping.set()
+        # Node may be gone and cannot kill a simulation that does not listen.
+        time.sleep(GRACE_S)
+        os._exit(1)
 
     try:
         request = read_message(sys.stdin.buffer)
