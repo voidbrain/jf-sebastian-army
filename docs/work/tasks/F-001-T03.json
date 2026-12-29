@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "F-001-T03",
+  "parent": "F-001",
+  "title": "The bridge: one Python worker per run, JSON lines, one schema on both sides",
+  "goal": "Node can run a simulation, limit it and stop it",
+  "status": "implemented",
+  "acceptance": [
+    "The real worker answers a request with progress and one report",
+    "Both sides refuse the same wrong requests, by the same schema file",
+    "A run that is too long, too big or ends without a report is refused with its reason, and its process is gone when the call returns",
+    "A stop ends the worker by itself; one that does not listen is killed",
+    "What a library prints never reaches the messages"
+  ],
+  "dependsOn": [
+    "F-001-T01"
+  ],
+  "resources": [
+    "src/bridge.ts",
+    "sim/jf_sim/**",
+    "schema/**",
+    "test/bridge.test.ts"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "small",
+    "estimate": "0.25 h of agent time",
+    "basis": "Baseline from the plan of 2026-12-10. What remains is the check by someone who did not build it.",
+    "reviewed": "2026-12-30",
+    "agentHours": 0.25,
+    "baselineAgentHours": 1.5
+  },
+  "category": "code",
+  "areas": [
+    "foundation"
+  ]
+}

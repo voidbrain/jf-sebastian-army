@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "F-003",
+  "kind": "feature",
+  "title": "Worlds, controllers and pass checks for the two-wheeler with legs",
+  "priority": "P2",
+  "opened": "2026-12-30",
+  "reviewed": "2026-12-30"
+}

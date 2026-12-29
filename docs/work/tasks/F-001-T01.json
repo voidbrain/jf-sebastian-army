@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "F-001-T01",
+  "parent": "F-001",
+  "title": "Owner: yes to create the repository",
+  "goal": "The project may start",
+  "status": "closed",
+  "acceptance": [
+    "The owner said yes and the repository exists"
+  ],
+  "dependsOn": [],
+  "resources": [
+    "AGENTS.md"
+  ],
+  "capabilities": [
+    "owner-review"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The owner's answer, recorded with its date"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "small",
+    "estimate": "0 remaining",
+    "basis": "Done 2026-12-30.",
+    "reviewed": "2026-12-30",
+    "agentHours": 0,
+    "ownerHours": 0,
+    "ownerKind": "decision"
+  },
+  "category": "owner-check",
+  "areas": [
+    "foundation"
+  ],
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "text": "The owner in chat: \"create jf\". The public repository exists since that day."
+    }
+  ]
+}

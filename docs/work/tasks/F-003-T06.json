@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "F-003-T06",
+  "parent": "F-003",
+  "title": "Scenarios with legs: stand up, crouch and rise, a bump under one wheel",
+  "goal": "The three new tasks are checked like the first three",
+  "status": "planned",
+  "acceptance": [
+    "Each runs 20 times with the same variations, and all pass with stage 2",
+    "A controller that does nothing, and stage 1 alone, fail them",
+    "The report of phase 1 holds all six scenarios, with a video of the new ones"
+  ],
+  "dependsOn": [
+    "F-003-T05",
+    "F-002-T03"
+  ],
+  "resources": [
+    "sim/jf_sim/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "medium",
+    "estimate": "2 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. New with the legs: three scenarios on a runner that exists, and all six again with the real design.",
+    "reviewed": "2026-12-30",
+    "agentHours": 2,
+    "baselineAgentHours": 2
+  },
+  "category": "code",
+  "areas": [
+    "worlds-checks"
+  ]
+}

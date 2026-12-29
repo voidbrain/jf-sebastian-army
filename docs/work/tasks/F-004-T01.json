@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "F-004-T01",
+  "parent": "F-004",
+  "title": "The tools list_bots, list_scenarios, run_scenario and run_report",
+  "goal": "Four tools, simulation only",
+  "status": "planned",
+  "acceptance": [
+    "Each tool is tested through a real MCP client",
+    "run_scenario only simulates, and refuses a real robot in words that say so",
+    "A run obeys the limits of the bridge and can be stopped",
+    "A report is kept in a ledger and read again by its hash"
+  ],
+  "dependsOn": [
+    "F-003-T03"
+  ],
+  "resources": [
+    "src/**",
+    "tools/check-simulation-only.mjs"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "medium",
+    "estimate": "2 h of agent time",
+    "basis": "Unchanged from the plan of 2026-12-10: the legs change nothing here.",
+    "reviewed": "2026-12-30",
+    "agentHours": 2,
+    "baselineAgentHours": 2
+  },
+  "category": "code",
+  "areas": [
+    "mcp-server"
+  ]
+}

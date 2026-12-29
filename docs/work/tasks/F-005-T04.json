@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "F-005-T04",
+  "parent": "F-005",
+  "title": "Train the pilot and check it",
+  "goal": "The task is flown from the video alone",
+  "status": "planned",
+  "acceptance": [
+    "20 varied runs of the task pass; the same pilot without pictures fails",
+    "The training time on the Mac is measured and written down",
+    "The trained file is named by its hash"
+  ],
+  "dependsOn": [
+    "F-005-T03"
+  ],
+  "resources": [
+    "sim/jf_sim/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "large",
+    "estimate": "6 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. Rough: agent time only. How long the Mac trains is unknown until it is measured.",
+    "reviewed": "2026-12-30",
+    "agentHours": 6,
+    "baselineAgentHours": 6
+  },
+  "category": "code",
+  "areas": [
+    "camera-pilot"
+  ]
+}

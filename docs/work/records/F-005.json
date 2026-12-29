@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "F-005",
+  "kind": "feature",
+  "title": "A camera pilot: a drone or the wing flies from its own video",
+  "priority": "P3",
+  "opened": "2026-12-30",
+  "reviewed": "2026-12-30"
+}
