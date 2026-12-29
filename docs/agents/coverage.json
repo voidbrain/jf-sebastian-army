@@ -1,0 +1,14 @@
+{
+ "src/": {
+  "lines": 94.4,
+  "statements": 94.4,
+  "branches": 94.5,
+  "functions": 85.7
+ },
+ "all": {
+  "lines": 94.4,
+  "statements": 94.4,
+  "branches": 94.5,
+  "functions": 85.7
+ }
+}

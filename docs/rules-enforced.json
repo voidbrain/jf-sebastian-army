@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "open": 0,
+  "rules": {
+    "19050099": {
+      "rule": "Units are SI (metres, seconds, kilograms, radians), z is up; a field name ends w",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request"
+    },
+    "952213ac": {
+      "rule": "**No real robot is ever driven by this code.** Nothing here opens a link to a ma",
+      "by": "check",
+      "check": "check:simulation-only",
+      "proof": "test/simulation-only.test.ts"
+    },
+    "1d6dc1b0": {
+      "rule": "Two parts, one bridge: `src/` is Node 24 TypeScript (the MCP server, the gates),",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "859b583a": {
+      "rule": "A simulation is a pure function of its request: the same request, seed included,",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "0a850853": {
+      "rule": "No UI. Messages, README and reports follow the voice in [docs/STYLE-GUIDE.md](do",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request"
+    },
+    "4c9dc949": {
+      "rule": "**A message or a field between the two parts**: the schema first, then the types",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "5568f225": {
+      "rule": "**A bot**: drawn by ourselves in 🏗️ Blueprints; its model is generated from the",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request"
+    },
+    "f7db7732": {
+      "rule": "**An import or a dependency**: `tools/check-simulation-only.mjs` names what is a",
+      "by": "check",
+      "check": "check:simulation-only",
+      "proof": "test/simulation-only.test.ts"
+    },
+    "baa81dda": {
+      "rule": "Python writes `NaN` and `Infinity` as if they were JSON, and Node refuses them: ",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts",
+      "note": "sim/tests/test_worker.py shows the worker's half in CI too"
+    },
+    "79fabb1c": {
+      "rule": "A library that prints to standard output would break the line protocol: the work",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "cc7524a1": {
+      "rule": "Code: `src/bridge.ts`, `sim/jf_sim/worker.py`, `schema/run-messages.schema.json`",
+      "by": "text",
+      "why": "it says where the code is"
+    },
+    "d3eda1c5": {
+      "rule": "`runSimulation` starts one Python process, sends one request, and settles only a",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "eae999b2": {
+      "rule": "A run has a limit on time, on the size of one message and on the size of all its",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "c64a957c": {
+      "rule": "A stop is a message first; a worker that does not end within the grace time is k",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "889eaa84": {
+      "rule": "The worker gets no environment of the parent except `PATH`: a key or token in No",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "e1f771ce": {
+      "rule": "Code: `sim/jf_sim/`; its Python version and packages are pinned in `sim/pyprojec",
+      "by": "text",
+      "why": "it says where the code is"
+    },
+    "3479c3cf": {
+      "rule": "`sim/jf_sim/stand_in.py` is not physics. It goes when the first MuJoCo run exist",
+      "by": "judgement",
+      "who": "the reviewer of the pull request that brings MuJoCo"
+    },
+    "a5525b80": {
+      "rule": "The tuned values a blueprint cannot know (motor curves, friction, sensor noise) ",
+      "by": "text",
+      "why": "it describes a later step, F-002-T03"
+    },
+    "2f55f0e9": {
+      "rule": "Phase 2 opens this area, with the owner's yes. Until then `check:simulation-only",
+      "by": "check",
+      "check": "check:simulation-only",
+      "proof": "test/simulation-only.test.ts"
+    },
+    "07cebdb2": {
+      "rule": "The four gates, all required: the owner's yes on an approval card, one yes for o",
+      "by": "judgement",
+      "who": "the owner, before phase 2 opens; until then check:simulation-only refuses every link to a robot"
+    },
+    "e48b0bfb": {
+      "rule": "𖣂 NERV never drives a motor: it asks this project, and this project refuses wha",
+      "by": "text",
+      "why": "it says who does what; no robot can be driven yet"
+    }
+  },
+  "procedures": {
+    "5130158f": {
+      "rule": "This is the authoritative update and review procedure for the [J. F. Sebastian A",
+      "by": "text",
+      "why": "it says where the rules stand"
+    }
+  },
+  "without": {
+    "c63a033c": "This project has no interface; its line about the style guide says so. The rule comes back with the first page",
+    "31e3ebe1": "This project has no interface: a page that shows a run starts in Bricks. The rule comes back with the first page"
+  }
+}
