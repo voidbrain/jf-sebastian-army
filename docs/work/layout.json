@@ -5,7 +5,7 @@
       "text": "# J. F. Sebastian Army backlog\n\n"
     },
     {
-      "text": "Current work ledger, generated from [record sources](work/records) and [steps](work/tasks) by `npm run work:build`: edit those, not this file. [Areas](areas.json) · [Rules](BACKLOG-RULES.md) · [Archive](archive/README.md) · [Reading the records](#how-to-use-this-file).\n\n<!-- totals:start -->\n<!-- totals:end -->\n\n## Work items\n\nBugs (B-) and features (F-) in one list, most urgent first.\n\n"
+      "text": "Current work ledger, reviewed 30 December 2026 against main `8271e23`, generated from [record sources](work/records) and [steps](work/tasks) by `npm run work:build`: edit those, not this file. [Areas](areas.json) · [Rules](BACKLOG-RULES.md) · [Archive](archive/README.md) · [Reading the records](#how-to-use-this-file).\n\n<!-- totals:start -->\n<!-- totals:end -->\n\n## Work items\n\nBugs (B-) and features (F-) in one list, most urgent first.\n\n"
     },
     {
       "records": "all"

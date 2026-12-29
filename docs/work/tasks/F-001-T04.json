@@ -2,12 +2,13 @@
   "version": 1,
   "id": "F-001-T04",
   "parent": "F-001",
-  "title": "Owner: let main take nothing without its check",
-  "goal": "A change that fails its checks cannot land",
+  "title": "Owner: protect main, and switch on GitHub's two alerts",
+  "goal": "A change that fails its checks cannot land, and a known hole in a dependency is told",
   "status": "planned",
   "acceptance": [
     "main needs the check called check to pass, for administrators too",
-    "The job protection of CI is green"
+    "The job protection of CI is green",
+    "Dependabot alerts and updates and CodeQL are on"
   ],
   "dependsOn": [],
   "resources": [
@@ -26,7 +27,7 @@
   "effort": {
     "size": "small",
     "estimate": "0.25 h of the owner",
-    "basis": "An estimate of 2026-12-30: one setting, then one job run again.",
+    "basis": "An estimate of 2026-12-30: three settings, then one job run again.",
     "reviewed": "2026-12-30",
     "agentHours": 0,
     "ownerHours": 0.25,
