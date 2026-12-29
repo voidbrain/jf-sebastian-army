@@ -1,0 +1,26 @@
+[project]
+name = "jf-sim"
+version = "0.0.0"
+description = "The simulations of J. F. Sebastian Army and the worker that runs one of them"
+requires-python = ">=3.13,<3.14"
+dependencies = ["jsonschema==4.26.0"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert, and start the worker with this very Python.
+"tests/*" = ["S101", "S603"]

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run-messages",
+  "title": "Messages between Node and one simulation worker, one JSON object per line",
+  "$defs": {
+    "runId": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$" },
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "toWorker": {
+      "oneOf": [{ "$ref": "#/$defs/run" }, { "$ref": "#/$defs/stop" }]
+    },
+    "fromWorker": {
+      "oneOf": [
+        { "$ref": "#/$defs/progress" },
+        { "$ref": "#/$defs/report" },
+        { "$ref": "#/$defs/stopped" },
+        { "$ref": "#/$defs/failed" }
+      ]
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run", "scenario", "seed", "durationS"],
+      "properties": {
+        "type": { "const": "run" },
+        "run": { "$ref": "#/$defs/runId" },
+        "scenario": { "$ref": "#/$defs/name" },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "durationS": { "type": "number", "exclusiveMinimum": 0, "maximum": 3600 }
+      }
+    },
+    "stop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run"],
+      "properties": {
+        "type": { "const": "stop" },
+        "run": { "$ref": "#/$defs/runId" }
+      }
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run", "simulatedS"],
+      "properties": {
+        "type": { "const": "progress" },
+        "run": { "$ref": "#/$defs/runId" },
+        "simulatedS": { "type": "number", "minimum": 0 }
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run", "simulator", "scenario", "seed", "passed", "measures"],
+      "properties": {
+        "type": { "const": "report" },
+        "run": { "$ref": "#/$defs/runId" },
+        "simulator": { "enum": ["stand-in"] },
+        "scenario": { "$ref": "#/$defs/name" },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "passed": { "type": "boolean" },
+        "measures": {
+          "type": "object",
+          "maxProperties": 100,
+          "additionalProperties": { "type": "number" }
+        }
+      }
+    },
+    "stopped": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run"],
+      "properties": {
+        "type": { "const": "stopped" },
+        "run": { "$ref": "#/$defs/runId" }
+      }
+    },
+    "failed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "message"],
+      "properties": {
+        "type": { "const": "failed" },
+        "message": { "type": "string", "maxLength": 2000 }
+      }
+    }
+  }
+}
