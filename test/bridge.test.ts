@@ -67,11 +67,11 @@ test('a scenario that does not exist is told in the words of the simulation', as
 });
 
 /** Runs the real worker with an invented simulation in place of the stand-in. */
-const simulate = (python: string, options?: RunOptions) =>
+const simulate = (python: string, options?: RunOptions, before = '') =>
   runWorker(
     [
       '-c',
-      `import os, time\nfrom jf_sim import stand_in, worker\ndef simulate(request, stopping):\n${python}\nworker.main(simulate)`,
+      `import os, time\nfrom jf_sim import stand_in, worker\n${before}\ndef simulate(request, stopping):\n${python}\nworker.main(simulate)`,
     ],
     request,
     options,
@@ -144,22 +144,34 @@ time.sleep(60)`,
   assert.equal(alive(pid), false);
 });
 
-test('a message over the limit is refused, with or without its end', async () => {
-  const limits = { messageBytes: 1000 };
-  for (const end of ['\\n', ''])
+const sendsItsPid = 'print(json.dumps({"type": "progress", "run": "run-1", "simulatedS": os.getpid()}), flush=True)';
+
+test('a message over the limit is refused, with or without its end, and its process is gone', async () => {
+  for (const end of ['\\n', '']) {
+    let pid = 0;
     await assert.rejects(
-      misbehave(`sys.stdout.write("x" * 5000 + "${end}")`, { limits }),
+      misbehave(`${sendsItsPid}\nsys.stdout.write("x" * 5000 + "${end}")\nsys.stdout.flush()\ntime.sleep(60)`, {
+        onProgress: ({ simulatedS }) => (pid = simulatedS),
+        limits: { messageBytes: 1000 },
+      }),
       refuses('size', /longer than 1000 bytes/),
     );
+    assert.ok(pid > 0);
+    assert.equal(alive(pid), false);
+  }
 });
 
-test('endless output is refused', async () => {
+test('endless output is refused, and its process is gone', async () => {
+  let pid = 0;
   await assert.rejects(
-    misbehave('while True: print(json.dumps({"type": "progress", "run": "run-1", "simulatedS": 1}))', {
+    misbehave(`while True: ${sendsItsPid}`, {
+      onProgress: ({ simulatedS }) => (pid = simulatedS),
       limits: { outputBytes: 10_000 },
     }),
     refuses('size', /more than 10000 bytes/),
   );
+  assert.ok(pid > 0);
+  assert.equal(alive(pid), false);
 });
 
 const report = '{"type": "stopped", "run": "run-1"}';
@@ -363,4 +375,63 @@ test('once the time limit has passed, neither a stop nor more progress changes t
   assert.ok(stop.signal.aborted);
   assert.ok(takenAtStop > 0);
   assert.equal(taken, takenAtStop);
+});
+
+test('the grace time of the caller counts, also when it is longer than the one of the guard', async () => {
+  const stop = new AbortController();
+  const result = await simulate(
+    `    yield {"type": "progress", "run": request["run"], "simulatedS": 0}
+    while not stopping(): time.sleep(0.01)
+    time.sleep(1)`,
+    { signal: stop.signal, onProgress: () => stop.abort(), limits: { graceMs: 30_000 } },
+    'worker.GRACE_S = 0.2',
+  );
+  // Killed after 0.2 s, it would have ended without this last message.
+  assert.deepEqual(result, { outcome: 'stopped' });
+});
+
+test('a promise the caller rejects after the run has settled signals nobody', async (t) => {
+  let fail = (_error: Error) => {};
+  const late = new Promise((_resolve, reject) => (fail = reject));
+  await runSimulation({ ...request, durationS: 1 }, { onProgress: () => late });
+  const kill = t.mock.method(process, 'kill', () => true);
+  fail(new Error('too late'));
+  await new Promise((done) => setImmediate(done));
+  assert.equal(kill.mock.callCount(), 0);
+});
+
+test('a process that left the group and keeps writing after a stop does not hold the run', async () => {
+  const stop = new AbortController();
+  const started = performance.now();
+  let pid = 0;
+  try {
+    const result = await misbehave(
+      `import subprocess
+child = subprocess.Popen([sys.executable, "-c", """import json, os, time
+for _ in range(1000):
+    print(json.dumps({"type": "progress", "run": "run-1", "simulatedS": os.getpid()}), flush=True)
+    time.sleep(0.02)
+"""], start_new_session=True)
+time.sleep(30)`,
+      {
+        signal: stop.signal,
+        onProgress: ({ simulatedS }) => {
+          pid = simulatedS;
+          stop.abort();
+        },
+        limits: { graceMs: 200 },
+      },
+    );
+    assert.deepEqual(result, { outcome: 'stopped' });
+    assert.ok(performance.now() - started < 10_000);
+  } finally {
+    if (pid && alive(pid)) process.kill(pid, 'SIGKILL');
+  }
+});
+
+test('a simulation that asks Python to exit is a failure like any other', async () => {
+  await assert.rejects(
+    simulate('    yield __import__("sys").exit("no model")'),
+    refuses('simulation', /SystemExit: no model/),
+  );
 });

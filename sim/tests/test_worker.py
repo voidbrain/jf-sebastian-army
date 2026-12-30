@@ -144,3 +144,11 @@ def test_what_a_simulation_started_ends_with_it(then):
 def test_a_simulation_that_crashes_is_not_a_success():
     simulation = "import os\ndef simulate(request, stopping):\n    yield os.abort()\n"
     assert work(json.dumps(REQUEST) + "\n", simulation)[0] != 0
+
+
+def test_a_simulation_that_exits_does_not_make_python_abort():
+    # The stop comes with the request, so a thread may hold standard input at that moment.
+    simulation = "import sys\ndef simulate(request, stopping):\n    yield sys.exit(3)\n"
+    code, messages, stderr = work(json.dumps(REQUEST) + "\n", simulation)
+    assert (code, messages) == (1, [{"type": "failed", "message": "SystemExit: 3"}])
+    assert stderr == ""
