@@ -1,6 +1,6 @@
-"""The check of phase 1: each scenario twenty times, with the controller and with one that does nothing.
+"""The check of phase 1: each scenario twenty times, with its controller and with lesser ones.
 
-`python -m jf_sim.trials <folder>` writes one report for each, and a film of one drive.
+`python -m jf_sim.trials <folder>` writes one report for each, and three films.
 """
 
 import json
@@ -12,9 +12,7 @@ from .physics import Camera
 from .runner import SCENARIOS, Run
 from .scenarios import RUNS
 
-DRIVEN = ("balance", "route", "ramp")
-# Whether each has to pass.
-CONTROLLERS = {"stage-1": True, "idle": False}
+DRIVEN = [name for name, asked in SCENARIOS.items() if asked.controllers != ("idle",)]
 FRAMES_PER_S = 10
 
 
@@ -37,13 +35,14 @@ def trial(scenario: str, controller: str, seed: int) -> dict:
 
 
 def write(folder: Path, seed: int) -> bool:
-    """True when the controller passes every run and doing nothing passes none."""
+    """True when the controller of each scenario passes every run, and every lesser one passes none."""
     right = True
     for scenario in DRIVEN:
-        for controller, has_to_pass in CONTROLLERS.items():
+        controllers = SCENARIOS[scenario].controllers
+        for controller in controllers:
             found = trial(scenario, controller, seed)
             passed = sum(run["passed"] for run in found["runs"])
-            right = right and passed == (RUNS if has_to_pass else 0)
+            right = right and passed == (RUNS if controller == controllers[0] else 0)
             text = json.dumps(found, indent=2, allow_nan=False)
             (folder / f"{scenario}-{controller}.json").write_text(text + "\n", "utf-8")
             print(f"{scenario} with {controller}: {passed} of {RUNS} passed.")
@@ -51,7 +50,7 @@ def write(folder: Path, seed: int) -> bool:
 
 
 def film(file: Path, scenario: str, seed: int) -> None:
-    run = Run(scenario, SCENARIOS[scenario].controller, seed, SCENARIOS[scenario].seconds)
+    run = Run(scenario, SCENARIOS[scenario].controllers[0], seed, SCENARIOS[scenario].seconds)
     camera = Camera(run.simulation)
     every = round(1 / FRAMES_PER_S / run.simulation.model.opt.timestep)
     frames = (camera.frame() for step in run.steps() if step % every == 0)
@@ -64,5 +63,6 @@ if __name__ == "__main__":
     target = Path(sys.argv[1])
     target.mkdir(parents=True, exist_ok=True)
     good = write(target, seed=1)
-    film(target / "ramp.png", "ramp", seed=1)
+    for name in ("ramp", "crouch-driving", "bump"):
+        film(target / f"{name}.png", name, seed=1)
     sys.exit(0 if good else 1)

@@ -81,7 +81,9 @@ class Simulation:
     @property
     def moment(self) -> Moment:
         x, y, z = (float(value) for value in self.data.xipos[self._root])
-        return Moment(self.time_s, x, y, z, self.tilt_rad)
+        # How far its left side is up.
+        roll = math.asin(max(-1.0, min(1.0, float(self.data.xmat[self._root][7]))))
+        return Moment(self.time_s, x, y, z, self.tilt_rad, roll)
 
     @property
     def time_s(self) -> float:

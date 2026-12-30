@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from jf_sim import balance, scenarios, worlds
+from jf_sim import balance, legs, scenarios, worlds
 from jf_sim.balance import Balance
 from jf_sim.invented import POSES, design
 from jf_sim.physics import Simulation, varied
@@ -60,11 +60,12 @@ def test_the_poses_are_three_heights():
     assert heights[0] + 0.02 < heights[1] < heights[2] - 0.02
 
 
-def test_the_controller_sees_its_sensors_and_nothing_of_the_simulation():
-    tree = ast.parse(Path(balance.__file__).read_text("utf-8"))
+@pytest.mark.parametrize("controller", [balance, legs])
+def test_a_controller_sees_its_sensors_and_nothing_of_the_simulation(controller):
+    tree = ast.parse(Path(controller.__file__).read_text("utf-8"))
     imported = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
     imported |= {name.name for node in ast.walk(tree) if isinstance(node, ast.Import) for name in node.names}
-    assert imported == {"math", "motors", "pose", "robot", "sensors"}
+    assert imported <= {"math", "balance", "motors", "pose", "robot", "sensors"}
 
 
 def test_readings_are_noisy_and_repeatable():

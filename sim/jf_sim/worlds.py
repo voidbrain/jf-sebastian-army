@@ -70,14 +70,18 @@ def obstacles(
 
 
 def bump(
-    height_m: float, wheel_y_m: float, start_m: float = 0.5, friction: float = 0.8, light: float = 0.7
+    height_m: float,
+    wheel_y_m: float,
+    start_m: float = 0.5,
+    length_m: float = 0.1,
+    friction: float = 0.8,
+    light: float = 0.7,
 ) -> World:
-    """A low step that only the wheel at `wheel_y_m` meets; the other half of the floor stays flat."""
+    """A low step from `start_m` on that only the wheel at `wheel_y_m` meets; the other half stays flat."""
     if wheel_y_m == 0:
         raise ValueError("A bump for one wheel lies to one side.")
     # From the middle outwards, so that a robot a little off its line still meets it with one wheel.
     width = 4 * abs(wheel_y_m)
     side = math.copysign(width / 2, wheel_y_m)
-    return World(
-        "bump", friction, light, (Block("bump", (start_m, side, height_m / 2), (0.1, width, height_m)),)
-    )
+    step = Block("bump", (start_m + length_m / 2, side, height_m / 2), (length_m, width, height_m))
+    return World("bump", friction, light, (step,))

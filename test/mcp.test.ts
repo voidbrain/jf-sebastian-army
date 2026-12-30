@@ -94,6 +94,10 @@ test('the lists say what runs in which bot, and that the stand-in is not physics
       ['balance', true, ['invented-balancer']],
       ['route', true, ['invented-balancer']],
       ['ramp', true, ['invented-balancer']],
+      ['stand-up', true, ['invented-balancer']],
+      ['crouch', true, ['invented-balancer']],
+      ['crouch-driving', true, ['invented-balancer']],
+      ['bump', true, ['invented-balancer']],
     ],
   );
 });
@@ -107,7 +111,11 @@ test('every scenario runs, and its report is read again by its hash', async (t) 
     for (const bot of bots) {
       const kept = await call<Kept>('run_scenario', { bot, scenario: id, seed: 7 });
       const { measures, versions, controller, durationS, ...report } = kept.report;
-      assert.equal(controller, { 'stand-in': undefined, 'motors-off': 'idle' }[id] ?? 'stage-1');
+      assert.equal(
+        controller,
+        { 'stand-in': undefined, 'motors-off': 'idle', balance: 'stage-1', route: 'stage-1', ramp: 'stage-1' }[id] ??
+          (id === 'stand-in' ? undefined : 'stage-2'),
+      );
       assert.equal(durationS, id === 'route' ? 60 : 30);
       if (physics)
         for (const name of ['model', 'controller', 'scenario', 'code'])

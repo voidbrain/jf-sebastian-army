@@ -29,14 +29,17 @@ export const BOTS: Bot[] = [
   },
 ];
 
-const ONE_OF_TWENTY =
-  'Its legs are held still. A pass is one varied run of a robot whose sizes, motors and sensors are guesses; the check is twenty of them.';
+const GUESSES =
+  'A pass is one varied run of a robot whose sizes, motors and sensors are guesses; the check is twenty of them.';
+const HELD = `Its legs are held still. ${GUESSES}`;
+const WITH_LEGS = `Its legs move. ${GUESSES}`;
 const driven = {
   bots: ['invented-balancer'],
   simulator: 'mujoco' as const,
   physics: true,
   controllers: ['stage-1', 'idle'],
 };
+const onLegs = { ...driven, controllers: ['stage-2', 'stage-1', 'idle'] };
 
 export const SCENARIOS: Scenario[] = [
   {
@@ -60,21 +63,45 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: 'balance',
-    description: `It starts tilted by 5 degrees and stays upright for 30 s, within 0.3 m. ${ONE_OF_TWENTY}`,
+    description: `It starts tilted by 5 degrees and stays upright for 30 s, within 0.3 m. ${HELD}`,
     minDurationS: 30,
     ...driven,
   },
   {
     id: 'route',
-    description: `It drives a square of 2 m, within 0.15 m of each corner, in under 60 s. ${ONE_OF_TWENTY}`,
+    description: `It drives a square of 2 m, within 0.15 m of each corner, in under 60 s. ${HELD}`,
     minDurationS: 60,
     ...driven,
   },
   {
     id: 'ramp',
-    description: `It climbs a slope of 10 degrees, 1 m long. ${ONE_OF_TWENTY}`,
+    description: `It climbs a slope of 10 degrees, 1 m long. ${HELD}`,
     minDurationS: 20,
     ...driven,
+  },
+  {
+    id: 'stand-up',
+    description: `From a full crouch it stands up within 3 s and stays up. ${WITH_LEGS}`,
+    minDurationS: 6,
+    ...onLegs,
+  },
+  {
+    id: 'crouch',
+    description: `Three times down and up while it balances, within 0.3 m. ${WITH_LEGS}`,
+    minDurationS: 20,
+    ...onLegs,
+  },
+  {
+    id: 'crouch-driving',
+    description: `Three times down and up while it drives 3 m. ${WITH_LEGS}`,
+    minDurationS: 20,
+    ...onLegs,
+  },
+  {
+    id: 'bump',
+    description: `One wheel climbs a step of 10 mm, and 2 s later the body is level within 1 degree. ${WITH_LEGS}`,
+    minDurationS: 12,
+    ...onLegs,
   },
 ];
 

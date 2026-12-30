@@ -17,11 +17,13 @@ Detailed rules and lessons for each part of the project, kept out of AGENTS.md s
 - Code: `sim/jf_sim/`; its Python version and packages are pinned in `sim/pyproject.toml` and `sim/uv.lock`.
 - A robot comes in as a design (`schema/robot-design.schema.json`: SI units, z up, drawn standing). `read_robot` in `sim/jf_sim/robot.py` refuses a wrong one by the name of its part or joint; every world, controller and simulator takes the `Robot` it gives, never the design.
 - `sim/jf_sim/invented.py` is a robot of guessed sizes to work with until Blueprints holds the real one: no result with it says anything about a robot that will be built.
-- `sim/jf_sim/stand_in.py` is not physics. It goes when a scenario can pass or fail for a reason of the robot (F-003-T03).
+- `sim/jf_sim/stand_in.py` is not physics. It stays as the bridge's own test, for it answers at once; no robot is judged with it.
 - MuJoCo (`mujoco-core`, with NumPy, which it needs) lives in `sim/.venv` alone, pinned with hashes in `sim/uv.lock`. Only `sim/jf_sim/physics.py` imports it; the rest works with the robot, the world and the text of the model.
 - Limits of a joint belong inside the model (`mjcf.py`): worked out in Python before each step they came too late, and a hip turned at twice its speed. A geared motor also carries the inertia of its rotor; without it the light legs whip each other round.
 - The same request gives the same report on the same computer. Another processor may round differently, and a fall is sensitive to it.
-- The tuned values a blueprint cannot know (motor curves, friction, sensor noise) will sit in one reviewed file beside the generated model.
+- A controller (`balance.py`, `legs.py`) gets the robot as drawn and `Readings` from its sensors, never the simulation; a judge (`scenarios.py`) gets the true track, never the controller.
+- A scenario (`runner.py`) names the controller that has to pass first; every lesser one, down to doing nothing, has to fail, or the scenario asks nothing.
+- The tuned values a blueprint cannot know (motor curves, friction, sensor noise) sit in `motors.py` and `sensors.py`, as estimates until F-002-T03 gives each its source.
 
 ## MCP server
 

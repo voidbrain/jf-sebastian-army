@@ -54,11 +54,6 @@
       "by": "text",
       "why": "it says where the code is"
     },
-    "a5525b80": {
-      "rule": "The tuned values a blueprint cannot know (motor curves, friction, sensor noise) ",
-      "by": "text",
-      "why": "it describes a later step, F-002-T03"
-    },
     "2f55f0e9": {
       "rule": "Phase 2 opens this area, with the owner's yes. Until then `check:simulation-only",
       "by": "check",
@@ -172,11 +167,6 @@
       "check": "test/mcp.test.ts",
       "proof": "test/mcp.test.ts"
     },
-    "54cf7fb0": {
-      "rule": "`sim/jf_sim/stand_in.py` is not physics. It goes when a scenario can pass or fai",
-      "by": "judgement",
-      "who": "the reviewer of the pull request that brings F-003-T03"
-    },
     "04f8af92": {
       "rule": "MuJoCo (`mujoco-core`, with NumPy, which it needs) lives in `sim/.venv` alone, p",
       "by": "check",
@@ -201,6 +191,29 @@
       "by": "judgement",
       "who": "the independent reviewer of the pull request",
       "note": "test/mcp.test.ts holds today's values, so a change of one shows in the diff"
+    },
+    "0afacc32": {
+      "rule": "`sim/jf_sim/stand_in.py` is not physics. It stays as the bridge's own test, for ",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request",
+      "note": "test/mcp.test.ts holds physics: false for it"
+    },
+    "bf66f844": {
+      "rule": "A controller (`balance.py`, `legs.py`) gets the robot as drawn and `Readings` fr",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request",
+      "note": "Tested in sim/tests/test_balance.py, which CI runs; check:rules cannot count a Python test yet (project-harness F-173-T37)"
+    },
+    "7ad160a9": {
+      "rule": "A scenario (`runner.py`) names the controller that has to pass first; every less",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request",
+      "note": "Tested in sim/tests/test_runner.py and test_legs.py, which CI runs; check:rules cannot count a Python test yet (project-harness F-173-T37)"
+    },
+    "7e6314c8": {
+      "rule": "The tuned values a blueprint cannot know (motor curves, friction, sensor noise) ",
+      "by": "judgement",
+      "who": "the reviewer of the pull request that brings F-002-T03"
     }
   },
   "procedures": {

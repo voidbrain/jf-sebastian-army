@@ -8,7 +8,13 @@ from jf_sim.physics import Simulation
 from jf_sim.robot import read_robot
 
 ROBOT = read_robot(design())
-WORLDS = [worlds.flat(), worlds.ramp(), worlds.obstacles(), worlds.bump(WHEEL_RADIUS / 4, 0.0676)]
+WORLDS = [
+    worlds.flat(),
+    worlds.ramp(),
+    worlds.obstacles(),
+    worlds.bump(WHEEL_RADIUS / 4, 0.0676),
+    worlds.bump(WHEEL_RADIUS / 4, 0.0676, length_m=2),
+]
 
 
 @pytest.mark.parametrize("world", WORLDS, ids=lambda world: world.name)

@@ -10,7 +10,7 @@ from jf_sim import runner, trials
 from jf_sim.film import write_film
 from jf_sim.runner import SCENARIOS, Run
 
-DRIVEN = ["balance", "route", "ramp"]
+STAGE_1 = ["balance", "route", "ramp"]
 REQUEST = {
     "run": "run-1",
     "bot": "invented-balancer",
@@ -25,7 +25,7 @@ def report(**changed) -> dict:
     return list(runner.simulate({**REQUEST, **changed}, lambda: False))[-1]
 
 
-@pytest.mark.parametrize("scenario", DRIVEN)
+@pytest.mark.parametrize("scenario", STAGE_1)
 def test_all_twenty_varied_runs_pass(scenario):
     found = trials.trial(scenario, "stage-1", seed=1)
     assert [run["why"] for run in found["runs"] if not run["passed"]] == []
@@ -33,7 +33,7 @@ def test_all_twenty_varied_runs_pass(scenario):
     assert found["passed"] is True
 
 
-@pytest.mark.parametrize("scenario", DRIVEN)
+@pytest.mark.parametrize("scenario", STAGE_1)
 def test_a_controller_that_does_nothing_fails_every_one(scenario):
     found = trials.trial(scenario, "idle", seed=1)
     assert [run["passed"] for run in found["runs"]] == [False] * 20
@@ -87,7 +87,11 @@ def test_what_it_does_not_know_is_refused_by_name():
         ({"bot": "stand-in"}, "MuJoCo runs no bot called stand-in"),
         ({"scenario": "moon"}, "There is no scenario called moon"),
         ({"controller": "pilot"}, "There is no controller called pilot"),
-        ({"controller": "stage-1"}, "motors-off runs with idle alone"),
+        ({"controller": "stage-1"}, "motors-off does not run with stage-1. Use idle"),
+        (
+            {"controller": "stage-2", "scenario": "route"},
+            "route does not run with stage-2. Use stage-1, idle",
+        ),
     ):
         with pytest.raises(ValueError, match=words):
             report(**changed)
@@ -99,7 +103,7 @@ def test_a_run_ends_without_a_report_when_it_is_stopped():
 
 def test_every_scenario_puts_the_robot_on_its_wheels():
     for name in SCENARIOS:
-        simulation = Run(name, SCENARIOS[name].controller, 1, 60).simulation
+        simulation = Run(name, SCENARIOS[name].controllers[0], 1, 60).simulation
         assert 0 < simulation.deepest_m < 1e-6
         assert simulation.warnings == 0
 
@@ -108,10 +112,18 @@ def test_the_trials_write_a_report_of_each_scenario_with_both_controllers(tmp_pa
     monkeypatch.setattr(trials, "RUNS", 1)
     assert trials.write(tmp_path, seed=1) is True
     kept = {path.name: json.loads(path.read_text("utf-8")) for path in tmp_path.glob("*.json")}
-    assert sorted(kept) == sorted(f"{s}-{c}.json" for s in DRIVEN for c in ("stage-1", "idle"))
+    assert sorted(kept) == sorted(
+        f"{scenario}-{controller}.json"
+        for scenario, asked in SCENARIOS.items()
+        if asked.controllers != ("idle",)
+        for controller in asked.controllers
+    )
     assert kept["balance-stage-1.json"]["versions"] == Run("balance", "stage-1", 1, 30).versions
     # Green means both: the controller passes, and doing nothing does not.
-    monkeypatch.setattr(trials, "CONTROLLERS", {"stage-1": True, "idle": True})
+    passes = trials.trial
+    monkeypatch.setattr(
+        trials, "trial", lambda scenario, _, seed: passes(scenario, SCENARIOS[scenario].controllers[0], seed)
+    )
     assert trials.write(tmp_path, seed=1) is False
 
 
