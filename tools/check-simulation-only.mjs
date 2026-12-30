@@ -154,6 +154,10 @@ if (import.meta.main) {
   const found = findLinks(process.cwd());
   for (const line of found) console.error(line);
   if (found.length) {
+    if (found.some((line) => /: uses \._[a-z]/.test(line)))
+      console.error(
+        'If it is a value of your own, give it a name without the underscore, `other.time`: ._time is a module.',
+      );
     console.error('This code only simulates. See AGENTS.md, "Architecture", before you allow anything here.');
     process.exit(1);
   }

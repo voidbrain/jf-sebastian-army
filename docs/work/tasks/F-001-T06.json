@@ -30,21 +30,31 @@
   ],
   "effort": {
     "size": "small",
-    "estimate": "0.25 h of agent time",
-    "basis": "An estimate of 2026-12-30: 0.5 h in all; what remains is the check by someone who did not build it.",
+    "estimate": "0 remaining",
+    "basis": "An estimate of 2026-12-30: 0.5 h in all. Verified 2026-12-30 by a reader who did not build it.",
     "reviewed": "2026-12-30",
-    "agentHours": 0.25,
+    "agentHours": 0,
     "baselineAgentHours": 0.5
   },
   "category": "code",
   "areas": [
     "foundation"
   ],
-  "status": "implemented",
+  "status": "verified",
   "prs": [
     {
       "pr": 4,
       "note": "implemented"
+    },
+    {
+      "pr": 5,
+      "note": "later points of the reader"
+    }
+  ],
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "text": "The independent reader, on 4a2a93db2 (pull request #4): verified. The test of endless output failed 0 times in 30 runs; a second name for a module is refused, also through a lambda; before the repair 4 Node and 12 Python tests failed."
     }
   ]
 }

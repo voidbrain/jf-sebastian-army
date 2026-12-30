@@ -14,6 +14,11 @@ from jsonschema import Draft202012Validator, ValidationError
 SCHEMA = json.loads((Path(__file__).parents[2] / "schema" / "robot-design.schema.json").read_text("utf-8"))
 MAX_BYTES = 256 * 1024
 MAX_MESSAGE = 300
+# How far beyond the limit an inertia may be, in parts of the sum of its moments. A flat plate is on the limit,
+# and writing it with six digits moves it by up to 3.5 millionths.
+FORGIVEN = 5e-6
+# So far beyond, it may be a solid written with two or three digits.
+ROUNDED = 1e-2
 
 Vector = tuple[float, float, float]
 
@@ -170,7 +175,7 @@ def _is_positive(xx: float, yy: float, zz: float, xy: float, xz: float, yz: floa
     )
 
 
-def _is_of_a_solid(inertia: list[float]) -> bool:
+def _is_of_a_solid(inertia: list[float], forgiven: float = FORGIVEN) -> bool:
     """Whether the principal moments are above 0, and none exceeds the other two together.
 
     The second is asked of the matrix as a whole, for its entries change when the solid is turned: half the
@@ -180,8 +185,7 @@ def _is_of_a_solid(inertia: list[float]) -> bool:
     if total <= 0:
         return False
     xx, yy, zz, xy, xz, yz = (value / total for value in inertia)
-    # A flat plate reaches the limit; a millionth is left for rounding.
-    half = 0.5 + 1e-6
+    half = 0.5 + forgiven
     return _is_positive(xx, yy, zz, xy, xz, yz) and _is_positive(
         half - xx, half - yy, half - zz, -xy, -xz, -yz
     )
@@ -190,7 +194,10 @@ def _is_of_a_solid(inertia: list[float]) -> bool:
 def _part(part: dict) -> Part:
     inertia = part["inertiaKgM2"]
     if not _is_of_a_solid(inertia):
-        raise ValueError(f"The part {part['id']} has an inertia no solid can have.")
+        wrong = f"The part {part['id']} has an inertia no solid can have"
+        if _is_of_a_solid(inertia, ROUNDED):
+            wrong += ", but it misses by little. If it was rounded, write at least 6 significant digits"
+        raise ValueError(f"{wrong}.")
     shape = part["shape"]
     form = (
         Box(tuple(shape["sizeM"]), shape["tiltRad"])

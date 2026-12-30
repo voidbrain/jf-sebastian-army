@@ -39,5 +39,11 @@
   "category": "code",
   "areas": [
     "mcp-server"
+  ],
+  "prs": [
+    {
+      "pr": 5,
+      "note": "the four tools, with the stand-in alone; open until a scenario of F-003-T03 runs"
+    }
   ]
 }
