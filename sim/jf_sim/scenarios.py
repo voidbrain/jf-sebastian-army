@@ -10,6 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 RUNS = 20
+# An estimate for a small cheap sensor; F-002-T03 gives it its source.
+OFF_RAD_S = 0.02
 FALLEN_RAD = math.radians(60)
 
 
@@ -26,12 +28,17 @@ class Moment:
 
 @dataclass(frozen=True)
 class Variation:
-    """What one run changes: factors on the mass, the friction and the noise of the sensors."""
+    """What one run changes: factors on the mass, the friction and the noise of the sensors.
+
+    From the seed also comes how each part differs for itself, in physics.py.
+    """
 
     seed: int
     mass: float
     friction: float
     noise: float
+    # What the inertial sensor tells of each axis when nothing turns.
+    turning_off_rad_s: tuple[float, float, float] = (0.0, 0.0, 0.0)
 
 
 def variations(seed: int, runs: int = RUNS) -> list[Variation]:
@@ -43,6 +50,7 @@ def variations(seed: int, runs: int = RUNS) -> list[Variation]:
             chance.uniform(0.9, 1.1),
             chance.uniform(0.75, 1.25),
             chance.uniform(0.5, 1.5),
+            tuple(chance.uniform(-OFF_RAD_S, OFF_RAD_S) for _ in range(3)),
         )
         for _ in range(runs)
     ]

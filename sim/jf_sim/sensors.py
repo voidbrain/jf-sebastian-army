@@ -1,5 +1,6 @@
 """What the sensors of a robot tell a controller. It is all a controller gets."""
 
+import math
 from dataclasses import dataclass
 
 from .robot import Vector
@@ -16,6 +17,12 @@ class Readings:
     speeds_rad_s: dict[str, float]
 
 
+def leaning(acceleration: Vector) -> tuple[float, float]:
+    """Forwards and to the right side down, from where the weight pulls."""
+    x, y, z = acceleration
+    return math.atan2(-x, z), math.atan2(y, math.hypot(x, z))
+
+
 @dataclass(frozen=True)
 class Noise:
     """How far a reading strays from the truth, as a standard deviation."""
@@ -27,5 +34,6 @@ class Noise:
 
 
 # Estimates of the right order for small cheap sensors, not measured: F-002-T03 gives each its source.
-# Not in here yet: a sensor that drifts, or answers late.
+# How far the turning is off for a whole run is in scenarios.py. Not in here yet: a sensor that drifts while
+# it runs, or answers late.
 NOISE = Noise(acceleration_m_s2=0.05, turning_rad_s=0.005, angle_rad=0.002, speed_rad_s=0.05)

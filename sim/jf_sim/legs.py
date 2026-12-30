@@ -5,7 +5,7 @@ The wheels stay below the hips, whatever the height: the knee bends twice as far
 
 import math
 
-from .balance import TRUST, Balance
+from .balance import Balance
 from .robot import Robot
 from .sensors import Readings
 
@@ -38,7 +38,7 @@ class Legs(Balance):
         self.heights = list(heights)
         self.height = self._within(self.heights[0][1])
         self.levels = True
-        self.roll = self.longer = 0.0
+        self.longer = 0.0
         # Where the weight is follows from the height: worked out once, and read between two steps.
         span = self.highest - self.lowest
         self.leans = [
@@ -46,21 +46,18 @@ class Legs(Balance):
         ]
         self._stand()
 
-    def drive(self, now: Readings) -> dict[str, float]:
+    def _drive(self, now: Readings) -> dict[str, float]:
         step = now.time_s - self.time
         while len(self.heights) > 1 and self.heights[1][0] <= now.time_s:
             self.heights.pop(0)
         change = RISES_M_S * step
         self.height += max(-change, min(change, self._within(self.heights[0][1]) - self.height))
-        x, y, z = now.acceleration_m_s2
-        leaning = math.atan2(y, math.hypot(x, z))
-        self.roll = (1 - TRUST) * (self.roll + now.turning_rad_s[0] * step) + TRUST * leaning
         if self.levels:
             track = 2 * abs(self.wheels[0].position_m[1])
             self.longer -= LEVELS_PER_S * self.roll * track * step
             self.longer = max(-MOST_M, min(MOST_M, self.longer))
         self._stand()
-        return super().drive(now)
+        return super()._drive(now)
 
     def _stand(self) -> None:
         """The pose and the lean for this height, with the left leg longer by `longer`."""

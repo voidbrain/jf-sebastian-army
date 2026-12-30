@@ -7,6 +7,7 @@ export interface Entry {
   bot: string;
   scenario: string;
   simulator: string;
+  meaning: string;
   physics: boolean;
   seed: number;
   durationS: number;

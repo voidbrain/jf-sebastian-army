@@ -2,7 +2,7 @@
 
 import math
 import random
-from dataclasses import replace
+import sys
 
 import mujoco
 
@@ -13,6 +13,12 @@ from .sensors import NOISE, Readings
 from .worlds import World
 
 SIMULATOR = f"mujoco {mujoco.__version__}"
+# Without this, MuJoCo writes a warning into MUJOCO_LOG.TXT in whatever folder it runs in.
+mujoco.set_mju_user_warning(lambda text: print(f"MuJoCo warned: {text}", file=sys.stderr))
+# What a robot is held still for before it is let go, in readings: one second.
+STILL = 500
+# How far the weight of a part may sit from where it is drawn. A wheel turns true.
+BODY_OFF_M, LEG_OFF_M = 0.005, 0.002
 
 
 class Simulation:
@@ -27,8 +33,30 @@ class Simulation:
         self.data = mujoco.MjData(self.model)
         self._root = self.model.body(robot.root.id).id
         self._noise = variation.noise if variation else 0.0
+        self._off = variation.turning_off_rad_s if variation else (0.0, 0.0, 0.0)
+        if variation:
+            self._vary(variation)
         self._chance = random.Random(variation.seed if variation else 0)  # noqa: S311 - not a secret
         mujoco.mj_forward(self.model, self.data)
+
+    def _vary(self, variation: Variation) -> None:
+        """Each part a little lighter or heavier, with its weight a little aside; the shapes stay."""
+        for part in self.robot.parts:
+            chance = random.Random(f"{variation.seed} {part.id}")  # noqa: S311 - not a secret
+            here = self.model.body(part.id).id
+            factor = variation.mass * chance.uniform(0.9, 1.1)
+            self.model.body_mass[here] *= factor
+            self.model.body_inertia[here] *= factor
+            most = BODY_OFF_M if part == self.robot.root else LEG_OFF_M
+            if not isinstance(part.shape, Wheel):
+                self.model.body_ipos[here] += [chance.uniform(-most, most) for _ in range(3)]
+        mujoco.mj_setConst(self.model, self.data)
+
+    def hold(self) -> list[Readings]:
+        """What the sensors tell in the second in which it is held still, before it is let go."""
+        if self.time_s > 0:
+            raise ValueError("The robot has been let go: nobody holds it still any more.")
+        return [self.read() for _ in range(STILL)]
 
     def place(self, pose: dict[str, float], tilt_rad: float) -> None:
         """Before the first step: put it on its wheels in this pose, tilted about y."""
@@ -60,7 +88,8 @@ class Simulation:
             time_s=self.time_s,
             acceleration_m_s2=tuple(near(value, NOISE.acceleration_m_s2) for value in acceleration),
             turning_rad_s=tuple(
-                near(value, NOISE.turning_rad_s) for value in self.data.sensor(f"{imu}-turning").data
+                near(value + off, NOISE.turning_rad_s)
+                for value, off in zip(self.data.sensor(f"{imu}-turning").data, self._off, strict=True)
             ),
             angles_rad={joint: near(self.angle(joint), NOISE.angle_rad) for joint in joints},
             speeds_rad_s={joint: near(self.speed(joint), NOISE.speed_rad_s) for joint in joints},
@@ -109,19 +138,6 @@ class Simulation:
     def warnings(self) -> int:
         """How often MuJoCo has warned: numbers that blew up, or memory that was too small."""
         return sum(int(warning.number) for warning in self.data.warning)
-
-
-def varied(robot: Robot, variation: Variation) -> Robot:
-    """The same robot, a little lighter or heavier."""
-    parts = tuple(
-        replace(
-            part,
-            mass_kg=part.mass_kg * variation.mass,
-            inertia_kg_m2=tuple(value * variation.mass for value in part.inertia_kg_m2),
-        )
-        for part in robot.parts
-    )
-    return replace(robot, parts=parts)
 
 
 class Camera:

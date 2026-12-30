@@ -62,8 +62,21 @@ async function runScenario(args: RunArguments, signal: AbortSignal) {
     );
     if (result.outcome === 'stopped') return undefined;
     // The bot is the one the simulation says it ran.
-    const { bot, versions, passed, why, measures } = result.report;
-    const report = { bot, scenario, simulator, physics, seed, durationS, controller, versions, passed, why, measures };
+    const { bot, meaning, versions, passed, why, measures } = result.report;
+    const report = {
+      bot,
+      meaning,
+      scenario,
+      simulator,
+      physics,
+      seed,
+      durationS,
+      controller,
+      versions,
+      passed,
+      why,
+      measures,
+    };
     return { hash: keepReport(folder!, report), report };
   } finally {
     running = false;

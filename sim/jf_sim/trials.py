@@ -16,36 +16,38 @@ DRIVEN = [name for name, asked in SCENARIOS.items() if asked.controllers != ("id
 FRAMES_PER_S = 10
 
 
-def trial(scenario: str, controller: str, seed: int) -> dict:
-    """Twenty runs with twenty seeds; each can be run again alone, by its seed."""
-    runs = []
-    for number in range(seed, seed + RUNS):
+def trial(scenario: str, controller: str, seed: int, runs: int) -> dict:
+    """Runs with as many seeds; each can be run again alone, by its seed."""
+    found = []
+    for number in range(seed, seed + runs):
         run = Run(scenario, controller, number, SCENARIOS[scenario].seconds)
         for _ in run.steps():
             pass
-        runs.append({"seed": number, "passed": run.why is None, "why": run.why, "measures": run.measures})
+        found.append({"seed": number, "passed": run.why is None, "why": run.why, "measures": run.measures})
     return {
+        "meaning": run.meaning,
+        "provesLittle": run.scenario.proves_little.get(controller),
         "bot": run.robot.name,
         "scenario": scenario,
         "controller": controller,
         "versions": run.versions,
-        "passed": all(run["passed"] for run in runs),
-        "runs": runs,
+        "passed": all(run["passed"] for run in found),
+        "runs": found,
     }
 
 
-def write(folder: Path, seed: int) -> bool:
+def write(folder: Path, seed: int, runs: int = RUNS) -> bool:
     """True when the controller of each scenario passes every run, and every lesser one passes none."""
     right = True
     for scenario in DRIVEN:
         controllers = SCENARIOS[scenario].controllers
         for controller in controllers:
-            found = trial(scenario, controller, seed)
+            found = trial(scenario, controller, seed, runs)
             passed = sum(run["passed"] for run in found["runs"])
-            right = right and passed == (RUNS if controller == controllers[0] else 0)
+            right = right and passed == (runs if controller == controllers[0] else 0)
             text = json.dumps(found, indent=2, allow_nan=False)
             (folder / f"{scenario}-{controller}.json").write_text(text + "\n", "utf-8")
-            print(f"{scenario} with {controller}: {passed} of {RUNS} passed.")
+            print(f"{scenario} with {controller}: {passed} of {runs} passed.")
     return right
 
 

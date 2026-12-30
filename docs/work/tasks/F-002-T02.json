@@ -4,7 +4,7 @@
   "parent": "F-002",
   "title": "Write the model for MuJoCo, and load it",
   "goal": "A model that MuJoCo runs",
-  "status": "implemented",
+  "status": "verified",
   "acceptance": [
     "The invented design loads and steps in MuJoCo for 10 s without a warning",
     "Total mass, centre of mass and inertia match the design within 1 %, in more than one pose of the legs",
@@ -33,10 +33,10 @@
   ],
   "effort": {
     "size": "small",
-    "estimate": "0.25 h of agent time",
-    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. The plan had 2 h; two kinds of motors, collisions between leg and body and checks in several poses add 1 h. What remains is the check by someone who did not build it.",
+    "estimate": "0 remaining",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. The plan had 2 h; two kinds of motors, collisions between leg and body and checks in several poses add 1 h. Verified 2026-12-30 by a reader who did not build it.",
     "reviewed": "2026-12-30",
-    "agentHours": 0.25,
+    "agentHours": 0,
     "baselineAgentHours": 3
   },
   "category": "code",
@@ -47,6 +47,16 @@
     {
       "pr": 7,
       "note": "implemented"
+    },
+    {
+      "pr": 8,
+      "note": "later points of the reader"
+    }
+  ],
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "text": "The independent reader, on ca4401471 (pull request #7): ready, with five points for after it, repaired in pull request #8. A joint alone keeps its speed; several driven at random do not, and the record says so."
     }
   ]
 }

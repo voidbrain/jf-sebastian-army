@@ -3,17 +3,17 @@
 import json
 import math
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
 
 import jf_sim.scenarios as judges
 
 from .balance import Balance
-from .invented import WHEEL_RADIUS, design
+from .invented import MEANING, WHEEL_RADIUS, design
 from .legs import Legs
 from .mjcf import STEP_S, write_model
-from .physics import SIMULATOR, Simulation, varied
+from .physics import SIMULATOR, Simulation
 from .robot import Robot, read_robot
 from .sensors import Readings
 from .worlds import World, bump, flat, ramp
@@ -41,10 +41,15 @@ class Scenario:
     heights: tuple[tuple[float, float], ...] = ((0, MIDDLE_M),)
     world: Callable[[float], World] = flat
     ends_with_a_fall: bool = True
+    # What a pass means here beyond the robot being invented.
+    meaning: str = ""
+    # Controllers that could not pass whatever they did well, and why.
+    proves_little: dict[str, str] = field(default_factory=dict)
 
 
 BUMP_AT_M = 0.5
 ON_LEGS = ("stage-2", "stage-1", "idle")
+HELD = {"stage-1": "Held legs cannot go up or down, so this failure is certain and proves little."}
 THREE_TIMES = (
     (0, MIDDLE_M),
     *((at + 5 * turn, height) for turn in range(3) for at, height in ((1, LOW_M), (3.5, HIGH_M))),
@@ -60,10 +65,22 @@ def _came(track: judges.Track, x_m: float) -> str | None:
 
 
 SCENARIOS = {
-    # Let go with its motors off. A pass says that the model is sound, not that the robot can stand.
-    "motors-off": Scenario(2, lambda track: None, controllers=("idle",), ends_with_a_fall=False),
+    "motors-off": Scenario(
+        2,
+        lambda track: None,
+        controllers=("idle",),
+        ends_with_a_fall=False,
+        meaning=" Its motors are off and it falls: a pass says the model is sound, not that it can stand.",
+    ),
     "balance": Scenario(30, judges.balance, tilt_rad=math.radians(5)),
-    "route": Scenario(60, judges.route, points=((2, 0), (2, 2), (0, 2), (0, 0))),
+    "route": Scenario(
+        60,
+        judges.route,
+        points=((2, 0), (2, 2), (0, 2), (0, 0)),
+        # Tried with five runs each.
+        meaning=" It finds its way by its turning sensor alone: if that changes by 0.002 rad/s after the second"
+        " in which it is held still, it still arrives; at 0.005 it misses the corners.",
+    ),
     "ramp": Scenario(
         20,
         lambda track: judges.ramp(track, TOP_X_M, TOP_Z_M),
@@ -75,14 +92,22 @@ SCENARIOS = {
         lambda track: judges.stand_up(track, MIDDLE_M + 0.055),
         controllers=ON_LEGS,
         heights=((0, LOW_M), (0.5, MIDDLE_M)),
+        proves_little=HELD,
     ),
-    "crouch": Scenario(20, lambda track: _crouch(track, 0.3), controllers=ON_LEGS, heights=THREE_TIMES),
+    "crouch": Scenario(
+        20,
+        lambda track: _crouch(track, 0.3),
+        controllers=ON_LEGS,
+        heights=THREE_TIMES,
+        proves_little=HELD,
+    ),
     "crouch-driving": Scenario(
         20,
         lambda track: _crouch(track, None) or _came(track, 2.8),
         controllers=ON_LEGS,
         heights=THREE_TIMES,
         points=((3, 0),),
+        proves_little=HELD,
     ),
     "bump": Scenario(
         12,
@@ -97,6 +122,9 @@ SCENARIOS = {
 
 class Idle:
     """Does nothing: what passes with it proves nothing about a controller."""
+
+    def rest(self, still: list[Readings]) -> None:
+        pass
 
     def drive(self, now: Readings) -> dict[str, float]:
         return {}
@@ -132,11 +160,12 @@ class Run:
         self.versions = _versions(self.robot, scenario, controller)
         variation = judges.variations(seed, 1)[0]
         world = self.scenario.world(FRICTION * variation.friction)
-        self.simulation = Simulation(varied(self.robot, variation), world, variation)
+        self.simulation = Simulation(self.robot, world, variation)
         tilt = self.scenario.tilt_rad * (1 if seed % 2 else -1)
         self.simulation.place(_start(self.robot, self.scenario), tilt)
         # It knows the robot as it is drawn, not how this one differs.
         self.controller = CONTROLLERS[controller](self.robot, self.scenario)
+        self.controller.rest(self.simulation.hold())
         self.track = [self.simulation.moment]
         self.deepest_m = 0.0
 
@@ -149,6 +178,10 @@ class Run:
             yield step
             if self.scenario.ends_with_a_fall and self.track[-1].tilt_rad >= judges.FALLEN_RAD:
                 return
+
+    @property
+    def meaning(self) -> str:
+        return MEANING + self.scenario.meaning
 
     @property
     def why(self) -> str | None:
@@ -220,6 +253,7 @@ def simulate(request: dict, stopping: Callable[[], bool]) -> Iterator[dict]:
         "seed": request["seed"],
         "controller": controller,
         "versions": run.versions,
+        "meaning": run.meaning,
         "passed": run.why is None,
         **({"why": run.why} if run.why else {}),
         "measures": run.measures,

@@ -11,6 +11,11 @@ LEG = 0.08
 FOLD = math.radians(45)
 HIP_Z = WHEEL_RADIUS + 2 * LEG * math.cos(FOLD)
 SIDEWAYS = [0, 1, 0]
+# What every report about this robot says of itself, before any result.
+MEANING = (
+    "Simulated, with invented sizes, masses, motors and sensors."
+    " It says nothing about a robot that will be built."
+)
 # Three heights with the wheels below the hips; the middle one is the pose as drawn.
 POSES = {
     name: {

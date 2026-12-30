@@ -11,6 +11,7 @@ sim/.venv/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+MUJOCO_LOG.TXT
 
 # Optional local friction measurements; never automatic telemetry.
 .harness/friction.jsonl

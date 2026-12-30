@@ -8,7 +8,8 @@
   "acceptance": [
     "The model is made from \"legged balancer v1\" of Blueprints",
     "Motor curves for hip, knee and wheel, play and friction in the joints, tyre friction and sensor noise sit in one file, each with its source or the word estimate",
-    "The read tool of Blueprints (blueprints:F-034-T01) gives the form of schema/robot-design.schema.json, every inertia with at least 6 significant digits"
+    "The read tool of Blueprints (blueprints:F-034-T01) gives the form of schema/robot-design.schema.json, every inertia with at least 6 significant digits",
+    "Hip and knee motors are chosen with what they bear when the falling robot drives them back, or something gives way before their gears do"
   ],
   "dependsOn": [
     "F-002-T02"

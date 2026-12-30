@@ -35,6 +35,7 @@ def simulate(request: dict, stopping: Callable[[], bool]) -> Iterator[dict]:
         "simulator": "stand-in",
         "scenario": request["scenario"],
         "seed": request["seed"],
+        "meaning": "Arithmetic, not physics: it says nothing about a robot.",
         "passed": tilt < math.radians(5),
         "measures": {"finalTiltRad": tilt},
     }

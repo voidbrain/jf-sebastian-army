@@ -67,7 +67,7 @@ def test_a_controller_sees_its_sensors_and_nothing_of_the_simulation(controller)
     tree = ast.parse(Path(controller.__file__).read_text("utf-8"))
     imported = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
     imported |= {name.name for node in ast.walk(tree) if isinstance(node, ast.Import) for name in node.names}
-    assert imported <= {"math", "balance", "motors", "pose", "robot", "sensors"}
+    assert imported <= {"dataclasses", "math", "balance", "motors", "pose", "robot", "sensors"}
 
 
 def test_readings_are_noisy_and_repeatable():

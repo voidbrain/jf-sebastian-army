@@ -5,11 +5,12 @@ its turning. The gains were found by trying, on the invented robot.
 """
 
 import math
+from dataclasses import replace
 
 from .motors import drive
 from .pose import places, turned, whole
 from .robot import Joint, Robot, Wheel
-from .sensors import Readings
+from .sensors import Readings, leaning
 
 # How much each reading of the acceleration counts in the tilt; the rest is the turning, summed up.
 TRUST = 0.002
@@ -41,14 +42,24 @@ class Balance:
         axle = [a + b for a, b in zip(turned(turn, parts[self.wheels[0].child].centre_m), shift, strict=True)]
         weight = whole(robot, pose).centre_m
         self.lean = -math.atan2(weight[0] - axle[0], weight[2] - axle[2])
+        self.off = (0.0, 0.0, 0.0)
         self.tilt: float | None = None
-        self.time = 0.0
+        self.roll = self.time = 0.0
         self.rolled: float | None = None
         self.x = self.y = self.heading = 0.0
         self.way = self.wanted_way = self.wanted_speed = 0.0
 
+    def rest(self, still: list[Readings]) -> None:
+        """Held still before it is let go, it learns what its sensors tell when nothing turns."""
+        self.off = _means([now.turning_rad_s for now in still])
+        self.tilt, self.roll = leaning(_means([now.acceleration_m_s2 for now in still]))
+
     def drive(self, now: Readings) -> dict[str, float]:
         """The share of the voltage for each motor."""
+        turning = tuple(value - off for value, off in zip(now.turning_rad_s, self.off, strict=True))
+        return self._drive(replace(now, turning_rad_s=turning))
+
+    def _drive(self, now: Readings) -> dict[str, float]:
         self._feel(now)
         speed = self.radius * (now.turning_rad_s[1] + self._mean(now.speeds_rad_s))
         turn = self._steer(now.time_s - self.time)
@@ -71,12 +82,12 @@ class Balance:
 
     def _feel(self, now: Readings) -> None:
         """Tilt, way and place, from the readings."""
-        x, _, z = now.acceleration_m_s2
-        leaning = math.atan2(-x, z)
+        tilt, roll = leaning(now.acceleration_m_s2)
         step = now.time_s - self.time
         if self.tilt is None:
-            self.tilt = leaning
-        self.tilt = (1 - TRUST) * (self.tilt + now.turning_rad_s[1] * step) + TRUST * leaning
+            self.tilt = tilt
+        self.tilt = (1 - TRUST) * (self.tilt + now.turning_rad_s[1] * step) + TRUST * tilt
+        self.roll = (1 - TRUST) * (self.roll + now.turning_rad_s[0] * step) + TRUST * roll
         rolled = self.radius * (self.tilt + self._mean(now.angles_rad))
         moved = rolled - (rolled if self.rolled is None else self.rolled)
         self.rolled = rolled
@@ -105,6 +116,11 @@ class Balance:
     def _mean(self, values: dict[str, float]) -> float:
         """How far the wheels have turned against the body, all joints of a leg together."""
         return sum(values[name] for wheel in self.wheels for name in self.leg[wheel.id]) / len(self.wheels)
+
+
+def _means(rows: list[tuple[float, float, float]]) -> tuple[float, float, float]:
+    x, y, z = (sum(values) / len(rows) for values in zip(*rows, strict=True))
+    return x, y, z
 
 
 def _up(above: dict[str, Joint], joint: Joint) -> list[str]:

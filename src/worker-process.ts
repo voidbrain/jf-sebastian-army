@@ -41,6 +41,8 @@ export interface Report {
   scenario: string;
   seed: number;
   controller?: string;
+  /** What a result of this simulation is worth, in its own words. */
+  meaning: string;
   /** The SHA-256 of model, controller, scenario and code, and the simulator with its version. */
   versions?: Record<string, string>;
   passed: boolean;

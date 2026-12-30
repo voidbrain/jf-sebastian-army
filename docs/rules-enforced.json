@@ -167,12 +167,6 @@
       "check": "test/mcp.test.ts",
       "proof": "test/mcp.test.ts"
     },
-    "04f8af92": {
-      "rule": "MuJoCo (`mujoco-core`, with NumPy, which it needs) lives in `sim/.venv` alone, p",
-      "by": "check",
-      "check": "check:simulation-only",
-      "proof": "test/simulation-only.test.ts"
-    },
     "cc48a74b": {
       "rule": "Limits of a joint belong inside the model (`mjcf.py`): worked out in Python befo",
       "by": "judgement",
@@ -185,12 +179,6 @@
       "check": "test/mcp.test.ts",
       "proof": "test/mcp.test.ts",
       "note": "That the same request gives the same hash; the other processor is a remark"
-    },
-    "e2e4c1a4": {
-      "rule": "The catalogue says what each result is worth: a scenario without physics has `ph",
-      "by": "judgement",
-      "who": "the independent reviewer of the pull request",
-      "note": "test/mcp.test.ts holds today's values, so a change of one shows in the diff"
     },
     "0afacc32": {
       "rule": "`sim/jf_sim/stand_in.py` is not physics. It stays as the bridge's own test, for ",
@@ -214,6 +202,24 @@
       "rule": "The tuned values a blueprint cannot know (motor curves, friction, sensor noise) ",
       "by": "judgement",
       "who": "the reviewer of the pull request that brings F-002-T03"
+    },
+    "dd3c911d": {
+      "rule": "MuJoCo (`mujoco-core`, with NumPy, which it needs) lives in `sim/.venv` alone, p",
+      "by": "check",
+      "check": "check:simulation-only",
+      "proof": "test/simulation-only.test.ts"
+    },
+    "71e4f6b3": {
+      "rule": "Before a robot is let go it is held still for one second, and the controller lea",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request",
+      "note": "Tested in sim/tests/test_balance.py, which CI runs; check:rules cannot count a Python test yet (project-harness F-173-T37)"
+    },
+    "7b3a8f75": {
+      "rule": "The catalogue says what each result is worth: a scenario without physics has `ph",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request",
+      "note": "test/mcp.test.ts holds today's values and the start of meaning, so a change of one shows in the diff"
     }
   },
   "procedures": {

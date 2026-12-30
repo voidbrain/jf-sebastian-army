@@ -109,6 +109,7 @@ def test_every_report_says_itself_that_the_sizes_are_invented(scenario):
     # Read from the top, it comes before any result.
     assert list(found).index("meaning") < list(found).index("passed")
     assert ("not that it can stand" in found["meaning"]) == (scenario == "motors-off")
+    assert ("misses the corners" in found["meaning"]) == (scenario == "route")
 
 
 def test_a_trial_says_which_failure_proves_little():
