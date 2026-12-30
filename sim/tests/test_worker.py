@@ -94,7 +94,7 @@ def test_a_simulation_that_blew_up_is_a_failure(value):
     simulation = (
         "def simulate(request, stopping):\n"
         "    yield {'type': 'report', 'run': request['run'], 'simulator': 'stand-in',\n"
-        f"           'scenario': 'stand-in', 'seed': 7, 'passed': True, 'measures': {{'tilt': {value}}}}}\n"
+        f"           'scenario': 'stand-in', 'seed': 7, 'meaning': 'x', 'passed': True, 'measures': {{'tilt': {value}}}}}\n"
     )
     code, messages, _ = work(json.dumps(REQUEST) + "\n", simulation)
     assert code == 1

@@ -18,12 +18,12 @@ STAGE_2 = {"stand-up": 6, "crouch": 20, "crouch-driving": 20, "bump": 12}
 
 
 @pytest.mark.parametrize("scenario", STAGE_2)
-def test_all_twenty_varied_runs_pass_and_none_without_legs_that_move(scenario):
-    found = trials.trial(scenario, "stage-2", seed=1)
+def test_all_twenty_varied_runs_pass_and_none_without_legs_that_move(scenario, seeds):
+    found = trials.trial(scenario, "stage-2", seed=1, runs=seeds)
     assert [run["why"] for run in found["runs"] if not run["passed"]] == []
     for less in ("stage-1", "idle"):
-        found = trials.trial(scenario, less, seed=1)
-        assert [run["passed"] for run in found["runs"]] == [False] * 20
+        found = trials.trial(scenario, less, seed=1, runs=seeds)
+        assert [run["passed"] for run in found["runs"]] == [False] * seeds
 
 
 @pytest.mark.parametrize("scenario", STAGE_2)

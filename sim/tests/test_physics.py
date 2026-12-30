@@ -2,6 +2,7 @@
 
 import itertools
 import math
+import random
 from copy import deepcopy
 
 import mujoco
@@ -9,7 +10,7 @@ import pytest
 
 from jf_sim import worlds
 from jf_sim.invented import design
-from jf_sim.physics import Simulation, varied
+from jf_sim.physics import Simulation
 from jf_sim.pose import whole
 from jf_sim.robot import Robot, read_robot
 from jf_sim.scenarios import variations
@@ -51,7 +52,7 @@ def test_with_its_motors_off_it_falls_over():
 @pytest.mark.parametrize("seed", range(20))
 def test_no_fall_drives_one_thing_into_another(seed):
     variation = variations(seed, 1)[0]
-    simulation = Simulation(varied(ROBOT, variation), worlds.flat(0.8 * variation.friction))
+    simulation = Simulation(ROBOT, worlds.flat(0.8 * variation.friction), variation)
     while simulation.time_s < 3:
         simulation.step({})
         assert simulation.deepest_m < 0.004
@@ -161,3 +162,33 @@ def test_a_motor_without_its_tuned_values_is_refused_by_name():
         ValueError, match="The joint left-hip has the motor steam-engine, and nothing is known of it."
     ):
         Simulation(read_robot(other), worlds.flat())
+
+
+def test_each_part_varies_for_itself_and_the_weight_moves():
+    drawn = Simulation(ROBOT, worlds.flat())
+    shifts = []
+    for variation in variations(1, 20):
+        robot = Simulation(ROBOT, worlds.flat(), variation)
+        factors = robot.model.body_mass[1:] / drawn.model.body_mass[1:]
+        assert len({round(float(factor), 6) for factor in factors}) == len(ROBOT.parts)
+        assert all(0.8 < factor < 1.22 for factor in factors)
+        shifts.append(robot.data.subtree_com[1] - drawn.data.subtree_com[1])
+        # The shapes stay: only the weight inside them moves.
+        assert robot.model.geom("body").pos == pytest.approx(drawn.model.geom("body").pos)
+    for axis in range(3):
+        moved = [float(shift[axis]) for shift in shifts]
+        assert min(moved) < -0.002
+        assert max(moved) > 0.002
+
+
+def test_no_motor_holds_a_joint_against_every_blow():
+    # Known and written down in F-002: driven at random, a joint is pushed beyond what its motor can brake.
+    simulation = in_the_air()
+    chance = random.Random(0)  # noqa: S311 - a repeatable run, not a secret
+    fastest = 0.0
+    for step in range(5000):
+        if step % 100 == 0:
+            drive = {name: chance.choice((-1, 1)) for name in JOINTS}
+        simulation.step(drive)
+        fastest = max(fastest, *(abs(simulation.speed(n)) / joint.speed_rad_s for n, joint in JOINTS.items()))
+    assert 1.05 < fastest < 1.5

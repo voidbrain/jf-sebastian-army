@@ -17,6 +17,7 @@ interface Kept {
   report: {
     passed: boolean;
     physics: boolean;
+    meaning: string;
     durationS: number;
     controller?: string;
     versions?: Record<string, string>;
@@ -110,7 +111,8 @@ test('every scenario runs, and its report is read again by its hash', async (t) 
   for (const { id, bots, simulator, physics } of scenarios)
     for (const bot of bots) {
       const kept = await call<Kept>('run_scenario', { bot, scenario: id, seed: 7 });
-      const { measures, versions, controller, durationS, ...report } = kept.report;
+      const { measures, versions, controller, durationS, meaning, ...report } = kept.report;
+      assert.match(meaning, physics ? /^Simulated, with invented sizes/ : /^Arithmetic, not physics/);
       assert.equal(
         controller,
         { 'stand-in': undefined, 'motors-off': 'idle', balance: 'stage-1', route: 'stage-1', ramp: 'stage-1' }[id] ??
