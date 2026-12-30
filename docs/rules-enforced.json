@@ -97,19 +97,6 @@
       "by": "text",
       "why": "it says where the code is"
     },
-    "5351ada1": {
-      "rule": "`runSimulation` starts one Python process, sends one request, and settles only a",
-      "by": "check",
-      "check": "test/bridge.test.ts",
-      "proof": "test/bridge.test.ts"
-    },
-    "659029f6": {
-      "rule": "A stop is a message first; a worker that does not end within the grace time is k",
-      "by": "check",
-      "check": "test/bridge.test.ts",
-      "proof": "test/bridge.test.ts",
-      "note": "The end of the input is tested in sim/tests/test_worker.py, which CI runs too"
-    },
     "fcd35c1f": {
       "rule": "An answer repeats the run, simulator, scenario and seed of its request; any othe",
       "by": "check",
@@ -134,6 +121,19 @@
       "by": "check",
       "check": "test/messages.test.ts",
       "proof": "test/messages.test.ts"
+    },
+    "284fa45d": {
+      "rule": "`runSimulation` starts one Python process, sends one request, and settles only a",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "7a650768": {
+      "rule": "A stop is a message first; a worker that does not end within the grace time is k",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts",
+      "note": "The end of the input is tested in sim/tests/test_worker.py, which CI runs too"
     }
   },
   "procedures": {

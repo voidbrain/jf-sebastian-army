@@ -23,7 +23,9 @@ const NODE_IMPORTS = {
 const PROCESS_FILE = 'src/worker-process.ts'; // can start any Python: the bridge alone comes to it
 const BRIDGE = 'src/bridge.ts';
 const WORKER = "['-m', 'jf_sim.worker']"; // all the bridge may start
-const PROCESS_MEMBERS = ['argv', 'env', 'exit', 'exitCode', 'kill', 'on', 'once', 'pid', 'stderr', 'stdout'];
+const PROCESS_MEMBERS = [
+  ...['argv', 'cwd', 'env', 'exit', 'exitCode', 'kill', 'on', 'once', 'pid', 'stderr', 'stdin', 'stdout'],
+];
 const PYTHON_IMPORTS = [
   ...['collections', 'json', 'math', 'os', 'pathlib', 'random', 'select', 'signal', 'sys', 'threading', 'time'],
   ...['typing', 'jsonschema', 'jf_sim'],
@@ -38,10 +40,13 @@ const OS_MEMBERS = {
 };
 const DEPENDENCIES = ['ajv', 'jsonschema'];
 
-const NODE_NAMES = new Set([
-  ...['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'require', 'createRequire', 'getBuiltinModule'],
-  ...['eval', 'Function', 'constructor', 'globalThis', 'global'],
+// What the language and Node give every file, refused as a value; the same word as the name of a field is honest.
+const NODE_GLOBALS = new Set([
+  ...['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'navigator', 'require', 'eval', 'Function'],
+  ...['globalThis', 'global', 'process'],
 ]);
+// Ways to code or to a module that hang on another value, refused as the name of a field too.
+const NODE_FIELDS = new Set(['constructor', 'createRequire', 'getBuiltinModule']);
 const DEVICE = '(?:^|/)dev(?=/|$)'; // `/dev/…`, or the part `dev` of a path that is put together
 
 /** The ways round the lists in one file of src/, and its imports. */
@@ -62,23 +67,28 @@ function readNode(file, text) {
     if (node.kind === ts.SyntaxKind.ImportKeyword && ts.isCallExpression(node.parent)) ways.push('import(');
     if (ts.isPropertyAccessExpression(node) && node.expression.getText() === 'process') {
       const name = node.name.text;
-      if (!PROCESS_MEMBERS.includes(name)) ways.push(NODE_NAMES.has(name) ? name : `process.${name}`);
+      if (!PROCESS_MEMBERS.includes(name)) ways.push(NODE_FIELDS.has(name) ? name : `process.${name}`);
       return;
     }
     if (ts.isIdentifier(node)) {
-      if (NODE_NAMES.has(node.text) || node.text === 'process') ways.push(node.text);
+      if (NODE_FIELDS.has(node.text) || (NODE_GLOBALS.has(node.text) && !namesAField(node))) ways.push(node.text);
       if (node.text === 'runWorker' && file !== PROCESS_FILE && !startsTheWorker(node)) ways.push(node.text);
     }
     if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node) || ts.isRegularExpressionLiteral(node)) {
       const device = node.text.match(DEVICE);
       if (device) ways.push(device[0]);
-      if (ts.isElementAccessExpression(node.parent) && NODE_NAMES.has(node.text)) ways.push(node.text);
+      if (ts.isElementAccessExpression(node.parent) && NODE_FIELDS.has(node.text)) ways.push(node.text);
     }
     ts.forEachChild(node, visit);
   };
   visit(tree);
   return { imports, ways };
 }
+
+/** Whether this word only names a field: `x.global`, `{ global: 1 }`, `const { global: g } = x`. */
+const namesAField = (node) =>
+  (node.parent.name === node && !ts.isShorthandPropertyAssignment(node.parent)) ||
+  (ts.isBindingElement(node.parent) && node.parent.propertyName === node);
 
 const namedOf = (node) => node.importClause?.namedBindings;
 

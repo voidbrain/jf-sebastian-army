@@ -5,9 +5,9 @@ Detailed rules and lessons for each part of the project, kept out of AGENTS.md s
 ## Bridge
 
 - Code: `src/bridge.ts` (the way in), `src/worker-process.ts` (one process), `sim/jf_sim/worker.py`, `schema/run-messages.schema.json`.
-- `runSimulation` starts one Python process, sends one request, and settles only after that process has ended, whatever the outcome. What the worker started ends too: they share a process group, and the group is killed. The limit: a process that puts itself in a session of its own leaves the group and lives on; the run does not wait for it, and `check:simulation-only` keeps our own code from starting any.
+- `runSimulation` starts one Python process, sends one request, and settles only after that process has ended, whatever the outcome. What the worker started ends too: they share a process group, and the group is killed. The limit: a process that puts itself in a session of its own leaves the group and lives on; the run waits at most two seconds for what it writes, and `check:simulation-only` keeps our own code from starting any.
 - A run has a limit on time, on the size of one message and on the size of all messages. A breach is a `BridgeError` with the code `time` or `size`. Of standard error only the last 2,000 characters are kept.
-- A stop is a message first; a worker that does not end within the grace time is killed. The worker also stops when its input closes. A guard, a second small process beside it, kills the group five seconds later if the simulation does not listen, even one that holds the interpreter: nothing in the group outlives Node by more.
+- A stop is a message first; a worker that does not end within the grace time is killed. The grace time is the caller's while Node lives. The worker also stops when its input closes, for then Node is gone: a guard, a second small process beside it, kills the group five seconds later if the simulation does not listen, even one that holds the interpreter.
 - An answer repeats the run, simulator, scenario and seed of its request; any other is refused.
 - `runWorker` can start any Python, so only the bridge calls it, with its one worker; tests use it for workers that misbehave.
 - The worker gets no environment of the parent except `PATH`: a key or token in Node's environment never reaches a simulation.
