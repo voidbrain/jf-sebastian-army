@@ -35,6 +35,11 @@ def is_private(name):
     return name.startswith("_") and not name.startswith("__")
 
 
+def is_allowed(module):
+    """A module on the list, or a part of one."""
+    return any(module == name or module.startswith(name + ".") for name in LISTS["imports"])
+
+
 def root_of(node):
     """The name a chain of attributes starts with: `a` of `a.b.c`."""
     while isinstance(node, ast.Attribute):
@@ -61,10 +66,10 @@ def look(file, tree):
         match node:
             case ast.Import():
                 for name in node.names:
-                    if name.name.split(".")[0] not in LISTS["imports"]:
+                    if not is_allowed(name.name):
                         yield f"imports {name.name}"
             case ast.ImportFrom(level=0):
-                if node.module.split(".")[0] not in LISTS["imports"]:
+                if not is_allowed(node.module):
                     yield f"imports {node.module}"
                 elif node.module == "os" and any(name.name not in members for name in node.names):
                     yield "uses from os"

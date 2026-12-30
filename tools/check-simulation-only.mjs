@@ -42,6 +42,7 @@ const PYTHON_IMPORTS = [
     'time',
   ],
   ...['typing', 'jsonschema', 'jf_sim'],
+  'xml.etree.ElementTree', // alone: other parts of xml open addresses
 ];
 const inWorker = ['sim/jf_sim/worker.py'];
 const OS_MEMBERS = {
