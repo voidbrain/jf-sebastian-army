@@ -14,8 +14,8 @@ from jsonschema import Draft202012Validator, ValidationError
 SCHEMA = json.loads((Path(__file__).parents[2] / "schema" / "robot-design.schema.json").read_text("utf-8"))
 MAX_BYTES = 256 * 1024
 MAX_MESSAGE = 300
-# How far beyond the limit an inertia may be, in parts of the sum of its moments. A flat plate is on the limit,
-# and writing it with six digits moves it by up to 3.5 millionths.
+# How far beyond the limit an inertia may be, in parts of the sum of its moments. A flat plate is on the
+# limit, and writing it with six digits moves it by up to 3.5 millionths.
 FORGIVEN = 5e-6
 # So far beyond, it may be a solid written with two or three digits.
 ROUNDED = 1e-2
