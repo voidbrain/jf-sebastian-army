@@ -2,20 +2,20 @@
   "version": 1,
   "open": 0,
   "rules": {
-    "19050099": {
-      "rule": "Units are SI (metres, seconds, kilograms, radians), z is up; a field name ends w",
-      "by": "judgement",
-      "who": "the independent reviewer of the pull request"
-    },
-    "859b583a": {
-      "rule": "A simulation is a pure function of its request: the same request, seed included,",
+    "68290696": {
+      "rule": "A simulation is a pure function of its request, seed included.",
       "by": "check",
       "check": "test/bridge.test.ts",
       "proof": "test/bridge.test.ts",
       "note": "Shown for the stand-in; each simulation that follows brings its own test"
     },
-    "0a850853": {
-      "rule": "No UI. Messages, README and reports follow the voice in [docs/STYLE-GUIDE.md](do",
+    "7be34cb1": {
+      "rule": "Units are SI (metres, seconds, kilograms, radians), z is up; a field name ends w",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request"
+    },
+    "f341d344": {
+      "rule": "No UI. All texts follow the voice in [docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md)",
       "by": "judgement",
       "who": "the independent reviewer of the pull request"
     },
@@ -30,15 +30,15 @@
       "check": "check:simulation-only",
       "proof": "test/simulation-only.test.ts"
     },
-    "baa81dda": {
-      "rule": "Python writes `NaN` and `Infinity` as if they were JSON, and Node refuses them: ",
+    "9f2c7c23": {
+      "rule": "Python writes `NaN` and `Infinity` as JSON and Node refuses them: the worker wri",
       "by": "check",
       "check": "test/bridge.test.ts",
       "proof": "test/bridge.test.ts",
       "note": "sim/tests/test_worker.py shows the worker's half in CI too"
     },
-    "79fabb1c": {
-      "rule": "A library that prints to standard output would break the line protocol: the work",
+    "8bb6d206": {
+      "rule": "A library that prints would break the line protocol: the worker sends all but it",
       "by": "check",
       "check": "test/bridge.test.ts",
       "proof": "test/bridge.test.ts"

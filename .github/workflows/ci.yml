@@ -1,7 +1,7 @@
 name: CI
 
 # Every pull request and every push to main. `check`: the harness checks, format, lint, types and tests of both parts,
-# Node and Python. `protection`: main takes nothing without `check` (the owner's setting on GitHub).
+# Node and Python. `switches`: main takes nothing without `check` (the owner's setting on GitHub).
 # tools/ci-status.mjs reads this workflow by its name (CI); keep it.
 on:
   pull_request:
@@ -142,16 +142,19 @@ jobs:
           node tools/check-audits.mjs --github
           npm run check:integrations
 
-  # Its own job, so that `check` tells about the code and this one about the setting (docs/owner/protect-main.md).
-  protection:
+  # A job of its own, as in the harness (F-173-T32): it reads this repository's settings on GitHub, not the code, so every
+  # other check can be green before the owner has set them. Never `continue-on-error`: check:rules refuses it.
+  switches:
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: main takes nothing without its check
-        run: npm run check:switches
+
+      - name: The switches outside this repository that its rules rest on are on (F-173)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }} # reads this repository's branch protection
+        run: npm run check:switches
