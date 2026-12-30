@@ -1,6 +1,7 @@
 """Robots simulated with MuJoCo: one robot in one world, and the runs the worker can ask for."""
 
 import math
+import random
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 
@@ -8,22 +9,64 @@ import mujoco
 
 from .invented import design
 from .mjcf import STEP_S, write_model
-from .robot import Robot, read_robot
-from .scenarios import Variation, variations
+from .robot import Robot, Wheel, read_robot
+from .scenarios import Moment, Variation, variations
+from .sensors import NOISE, Readings
 from .worlds import World, flat
 
 PROGRESS_EVERY = round(1 / STEP_S)
 
 
 class Simulation:
-    """A robot in a world, standing as it is drawn. It moves only by `step`."""
+    """A robot in a world, standing as it is drawn. It moves only by `step`.
 
-    def __init__(self, robot: Robot, world: World):
+    A controller gets what `read` gives; everything else here is for judges and tests.
+    """
+
+    def __init__(self, robot: Robot, world: World, variation: Variation | None = None):
         self.robot = robot
         self.model = mujoco.MjModel.from_xml_string(write_model(robot, world))
         self.data = mujoco.MjData(self.model)
         self._root = self.model.body(robot.root.id).id
+        self._noise = variation.noise if variation else 0.0
+        self._chance = random.Random(variation.seed if variation else 0)  # noqa: S311 - not a secret
         mujoco.mj_forward(self.model, self.data)
+
+    def place(self, pose: dict[str, float], tilt_rad: float) -> None:
+        """Before the first step: put it on its wheels in this pose, tilted about y."""
+        for joint, angle in pose.items():
+            self.data.joint(joint).qpos[0] = angle
+        half = tilt_rad / 2
+        self.data.qpos[:7] = [0, 0, 0, math.cos(half), 0, math.sin(half), 0]
+        mujoco.mj_kinematics(self.model, self.data)
+        wheels = [part for part in self.robot.parts if isinstance(part.shape, Wheel)]
+        x = sum(float(self.data.body(wheel.id).xipos[0]) for wheel in wheels) / len(wheels)
+        lowest = min(float(self.data.body(wheel.id).xipos[2]) - wheel.shape.radius_m for wheel in wheels)
+        # A hair into the floor, so that rounding never leaves it hanging above.
+        self.data.qpos[0], self.data.qpos[2] = -x, -lowest - 1e-7
+        mujoco.mj_forward(self.model, self.data)
+
+    def read(self) -> Readings:
+        """What the sensors tell now, each a little wrong."""
+
+        def near(value: float, noise: float) -> float:
+            return float(value) + self._chance.gauss(0, noise * self._noise)
+
+        imu = next(sensor.id for sensor in self.robot.sensors if sensor.kind == "inertial")
+        acceleration = self.data.sensor(f"{imu}-acceleration").data
+        if self.time_s == 0:
+            # Held still until it is let go: it feels its weight, and not the fall that is about to begin.
+            acceleration = -self.data.site(imu).xmat.reshape(3, 3).T @ self.model.opt.gravity
+        joints = [joint.id for joint in self.robot.joints]
+        return Readings(
+            time_s=self.time_s,
+            acceleration_m_s2=tuple(near(value, NOISE.acceleration_m_s2) for value in acceleration),
+            turning_rad_s=tuple(
+                near(value, NOISE.turning_rad_s) for value in self.data.sensor(f"{imu}-turning").data
+            ),
+            angles_rad={joint: near(self.angle(joint), NOISE.angle_rad) for joint in joints},
+            speeds_rad_s={joint: near(self.speed(joint), NOISE.speed_rad_s) for joint in joints},
+        )
 
     def step(self, drive: dict[str, float]) -> None:
         """One step, with each motor given its share of the voltage, from -1 to 1; one not named gets 0."""
@@ -36,6 +79,11 @@ class Simulation:
 
     def speed(self, joint: str) -> float:
         return float(self.data.joint(joint).qvel[0])
+
+    @property
+    def moment(self) -> Moment:
+        x, y, z = (float(value) for value in self.data.xipos[self._root])
+        return Moment(self.time_s, x, y, z, self.tilt_rad)
 
     @property
     def time_s(self) -> float:

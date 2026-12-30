@@ -11,6 +11,15 @@ LEG = 0.08
 FOLD = math.radians(45)
 HIP_Z = WHEEL_RADIUS + 2 * LEG * math.cos(FOLD)
 SIDEWAYS = [0, 1, 0]
+# Three heights with the wheels below the hips; the middle one is the pose as drawn.
+POSES = {
+    name: {
+        f"{side}-{joint}": angle
+        for side in ("left", "right")
+        for joint, angle in (("hip", hip), ("knee", -2 * hip))
+    }
+    for name, hip in (("low", 0.35), ("middle", 0.0), ("high", -0.35))
+}
 
 
 def _box(name: str, mass: float, centre: list[float], size: list[float], tilt: float = 0) -> dict:
