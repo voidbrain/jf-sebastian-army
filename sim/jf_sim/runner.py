@@ -78,8 +78,8 @@ SCENARIOS = {
         judges.route,
         points=((2, 0), (2, 2), (0, 2), (0, 0)),
         # Tried with five runs each.
-        meaning=" It finds its way by its turning sensor alone: if that changes by 0.002 rad/s after the second"
-        " in which it is held still, it still arrives; at 0.005 it misses the corners.",
+        meaning=" It finds its way by its turning sensor alone: if that changes by 0.002 rad/s after the"
+        " second in which it is held still, it still arrives; at 0.005 it misses the corners.",
     ),
     "ramp": Scenario(
         20,
