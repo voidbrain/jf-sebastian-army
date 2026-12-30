@@ -12,9 +12,15 @@
     "sensors": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/sensor" } }
   },
   "$defs": {
-    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
-    "positive": { "type": "number", "exclusiveMinimum": 0 },
-    "vector": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?!\\n)$" },
+    "number": {
+      "description": "Beyond a million of any unit here is a mistake, and its square would soon be no number",
+      "type": "number",
+      "minimum": -1000000,
+      "maximum": 1000000
+    },
+    "positive": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000 },
+    "vector": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/number" } },
     "sizes": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/positive" } },
     "part": {
       "type": "object",
@@ -29,7 +35,7 @@
           "type": "array",
           "minItems": 6,
           "maxItems": 6,
-          "items": { "type": "number" }
+          "items": { "$ref": "#/$defs/number" }
         },
         "shape": {
           "description": "What touches the world, around centreM",
@@ -41,7 +47,7 @@
               "properties": {
                 "kind": { "const": "box" },
                 "sizeM": { "$ref": "#/$defs/sizes" },
-                "tiltRad": { "description": "Turned about y", "type": "number" }
+                "tiltRad": { "description": "Turned about y", "$ref": "#/$defs/number" }
               }
             },
             {
@@ -73,7 +79,7 @@
           "description": "Least and greatest angle from the pose as drawn, or free: it turns without end",
           "oneOf": [
             { "const": "free" },
-            { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } }
+            { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/number" } }
           ]
         },
         "speedRadS": { "$ref": "#/$defs/positive" },

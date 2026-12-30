@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "F-001-T06",
+  "parent": "F-001",
+  "title": "A steady test of endless output, and modules reached through a second name",
+  "goal": "The required check is red only for a fault, and the simulation-only check sees a module under any name",
+  "acceptance": [
+    "The test of endless output reads the first messages before its limit is passed, whatever the size of the first chunk",
+    "The check refuses the private name of a standard module on anything but self, so that a second name for a module does not hide it",
+    "No name in a message or a design may end in a new line, in Python as in Node"
+  ],
+  "dependsOn": [
+    "F-001-T05"
+  ],
+  "resources": [
+    "test/bridge.test.ts",
+    "tools/check-simulation-only.py",
+    "test/simulation-only.test.ts",
+    "schema/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "small",
+    "estimate": "0.25 h of agent time",
+    "basis": "An estimate of 2026-12-30: 0.5 h in all; what remains is the check by someone who did not build it.",
+    "reviewed": "2026-12-30",
+    "agentHours": 0.25,
+    "baselineAgentHours": 0.5
+  },
+  "category": "code",
+  "areas": [
+    "foundation"
+  ],
+  "status": "implemented",
+  "prs": [
+    {
+      "pr": 4,
+      "note": "implemented"
+    }
+  ]
+}

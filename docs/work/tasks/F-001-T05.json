@@ -36,21 +36,27 @@
   ],
   "effort": {
     "size": "small",
-    "estimate": "0.25 h of agent time",
-    "basis": "An estimate of 2026-12-30: 0.75 h in all; what remains is the check by someone who did not build it.",
+    "estimate": "0 remaining",
+    "basis": "An estimate of 2026-12-30: 0.75 h in all. Verified 2026-12-30 by a reader who did not build it.",
     "reviewed": "2026-12-30",
-    "agentHours": 0.25,
+    "agentHours": 0,
     "baselineAgentHours": 0.75
   },
   "category": "code",
   "areas": [
     "foundation"
   ],
-  "status": "implemented",
+  "status": "verified",
   "prs": [
     {
       "pr": 3,
       "note": "implemented"
+    }
+  ],
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "text": "An independent reader in a fresh context, on 07d8fe168 (main, pull request #3 merged): verified. He found two things beside it, now F-001-T06: the test of endless output failed 1 of 15 times though the bridge was right, and the check missed a module reached through a second name."
     }
   ]
 }
