@@ -311,7 +311,7 @@ test('a computer with no file left to open gives a BridgeError, and Node lives o
   const script = `
 import { openSync } from 'node:fs';
 import { runSimulation } from './src/bridge.ts';
-process.stdout.write(''); // opened now: later there is no file left for it
+void [process.stdout, process.stderr]; // opened now: later there is no file left for them
 try { for (;;) openSync('package.json'); } catch {}
 await runSimulation(${JSON.stringify(request)}, { limits: { timeMs: 200 } }).catch((error) => console.log(error.name, error.code));
 await new Promise((done) => setTimeout(done, 600));
