@@ -3,7 +3,7 @@
 Current work ledger, reviewed 30 December 2026 against main `8271e23`, generated from [record sources](work/records) and [steps](work/tasks) by `npm run work:build`: edit those, not this file. [Areas](areas.json) · [Rules](BACKLOG-RULES.md) · [Archive](archive/README.md) · [Reading the records](#how-to-use-this-file).
 
 <!-- totals:start -->
-**Remaining effort:** 34.75 h agent + 1 h owner across 18 open steps of 5 features. Generated from the task files.
+**Remaining effort:** 32 h agent + 1 h owner across 19 open steps of 5 features. Generated from the task files.
 <!-- totals:end -->
 
 ## Work items
@@ -57,9 +57,9 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Status | Priority | Effort | Remaining | Depends on | Unlocks | Agent | Procedures | Decisions |
 |---|---|---|---|---|---|:---:|:---:|:---:|
-| 🔴 Open | 🔶 P2 | 🔴 Large | 7.5 h agent + 0.25 h owner | — | [F-003-T01](#f-003-t01), [F-003-T06](#f-003-t06) | 🤖 | ⏳ 🧑‍🔧 | — |
+| 🔴 Open | 🔶 P2 | 🔴 Large | 4.75 h agent + 0.25 h owner | — | [F-003-T01](#f-003-t01), [F-003-T06](#f-003-t06) | 🤖 | ⏳ 🧑‍🔧 | — |
 
-💻 **→** Next: F-002-T01 — The robot between design and simulator: bodies, six joints, motors, sensors (Planned).
+💻 **→** Next: F-002-T01 — The robot between design and simulator: bodies, six joints, motors, sensors (Implemented; verification pending).
 
 | | |
 |---|---|
@@ -69,19 +69,19 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 **Feature steps**
 
-| Effort | Step | Estimate | Actual | Remaining | Status | Depends on | Unlocks | Areas | Who |
-|---|---|---|---|---|---|---|---|---|:---:|
-| 🟡 Medium | <a id="f-002-t01"></a>F-002-T01 — The robot between design and simulator: bodies, six joints, motors, sensors | 3 h | 0 h | 3 h | Planned | — | [F-002-T02](#f-002-t02) | robot-models | 🤖 |
-| 🟡 Medium | <a id="f-002-t02"></a>F-002-T02 — Write the model for MuJoCo, and load it | 3 h | 0 h | 3 h | Planned | [F-002-T01](#f-002-t01) | [F-002-T03](#f-002-t03), [F-003-T01](#f-003-t01) | robot-models | ⏳ 🤖 |
-| 🟡 Medium | <a id="f-002-t03"></a>F-002-T03 — The real design in, with its tuned values in one file | 1.5 h | 0 h | 1.5 h | Planned | [F-002-T02](#f-002-t02) | [F-002-T04](#f-002-t04), [F-003-T06](#f-003-t06) | robot-models | ⏳ 🤖 |
-| 🟢 Small | <a id="f-002-t04"></a>F-002-T04 — Owner: look over the tuned values | — | 0 h | 0 h agent + 0.25 h owner | Planned | [F-002-T03](#f-002-t03) | — | robot-models | ⏳ 🧑‍🔧 |
-| 🔴 Large | **Total** | 7.5 h (3 of 5 steps) | 0 h (0 of 5 steps recorded) | 7.5 h agent + 0.25 h owner | 1 of 5 completed | | | | |
+| Effort | Step | Estimate | Actual | Remaining | Status | Depends on | Unlocks | Areas | Who | PRs |
+|---|---|---|---|---|---|---|---|---|:---:|---|
+| 🟢 Small | <a id="f-002-t01"></a>F-002-T01 — The robot between design and simulator: bodies, six joints, motors, sensors | 3 h | 0 h | 0.25 h | Implemented; verification pending | — | [F-002-T02](#f-002-t02) | robot-models | 🤖 | [PR #4](https://github.com/voidbrain/jf-sebastian-army/pull/4) implemented |
+| 🟡 Medium | <a id="f-002-t02"></a>F-002-T02 — Write the model for MuJoCo, and load it | 3 h | 0 h | 3 h | Planned | [F-002-T01](#f-002-t01) | [F-002-T03](#f-002-t03), [F-003-T01](#f-003-t01) | robot-models | ⏳ 🤖 | — |
+| 🟡 Medium | <a id="f-002-t03"></a>F-002-T03 — The real design in, with its tuned values in one file | 1.5 h | 0 h | 1.5 h | Planned | [F-002-T02](#f-002-t02) | [F-002-T04](#f-002-t04), [F-003-T06](#f-003-t06) | robot-models | ⏳ 🤖 | — |
+| 🟢 Small | <a id="f-002-t04"></a>F-002-T04 — Owner: look over the tuned values | — | 0 h | 0 h agent + 0.25 h owner | Planned | [F-002-T03](#f-002-t03) | — | robot-models | ⏳ 🧑‍🔧 | — |
+| 🔴 Large | **Total** | 7.5 h (3 of 5 steps) | 0 h (0 of 5 steps recorded) | 4.75 h agent + 0.25 h owner | 1 of 5 completed | | | | | |
 
 <details><summary>Done steps (1)</summary>
 
-| Effort | Step | Estimate | Actual | Status |
-|---|---|---|---|---|
-| — | <a id="f-002-t05"></a>F-002-T05 — Owner: choose the robot from the pictures | — | 0 h | Completed |
+| Effort | Step | Estimate | Actual | Status | PRs |
+|---|---|---|---|---|---|
+| — | <a id="f-002-t05"></a>F-002-T05 — Owner: choose the robot from the pictures | — | 0 h | Completed | — |
 
 </details>
 
@@ -92,7 +92,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Field | Value |
 |---|---|
-| PR / evidence | Steps: F-002-T05: evidence: 1 entry, newest 2026-12-30 The owner in chat, from two pictures: "b. skip a". B is the two-wheeler with legs; the plain two-wheeler is out.. — |
+| PR / evidence | Steps: F-002-T01: [PR #4](https://github.com/voidbrain/jf-sebastian-army/pull/4) implemented · F-002-T05: evidence: 1 entry, newest 2026-12-30 The owner in chat, from two pictures: "b. skip a". B is the two-wheeler with legs; the plain two-wheeler is out.. — |
 | Components | — |
 | Decisions | — |
 | Opened | 2026-12-30 |
@@ -157,7 +157,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 |---|---|---|---|---|---|:---:|:---:|:---:|
 | 🟡 Implemented | 🔶 P2 | 🟢 Small | 0.25 h | — | — | 🤖 | — | — |
 
-💻 **→** Next: F-001-T05 — Four later points on the bridge and the simulation-only check (Implemented; verification pending).
+💻 **→** Next: F-001-T06 — A steady test of endless output, and modules reached through a second name (Implemented; verification pending).
 
 | | |
 |---|---|
@@ -169,10 +169,10 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Effort | Step | Estimate | Actual | Remaining | Status | Areas | Who | PRs |
 |---|---|---|---|---|---|---|:---:|---|
-| 🟢 Small | <a id="f-001-t05"></a>F-001-T05 — Four later points on the bridge and the simulation-only check | 0.75 h | 0 h | 0.25 h | Implemented; verification pending | foundation | 🤖 | [PR #3](https://github.com/voidbrain/jf-sebastian-army/pull/3) implemented |
-| 🟢 Small | **Total** | 4.25 h (3 of 5 steps) | 0 h (0 of 5 steps recorded) | 0.25 h | 4 of 5 completed | | | |
+| 🟢 Small | <a id="f-001-t06"></a>F-001-T06 — A steady test of endless output, and modules reached through a second name | 0.5 h | 0 h | 0.25 h | Implemented; verification pending | foundation | 🤖 | [PR #4](https://github.com/voidbrain/jf-sebastian-army/pull/4) implemented |
+| 🟢 Small | **Total** | 4.75 h (4 of 6 steps) | 0 h (0 of 6 steps recorded) | 0.25 h | 5 of 6 completed | | | |
 
-<details><summary>Done steps (4)</summary>
+<details><summary>Done steps (5)</summary>
 
 | Effort | Step | Estimate | Actual | Status | PRs |
 |---|---|---|---|---|---|
@@ -180,6 +180,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 | 🟢 Small | <a id="f-001-t02"></a>F-001-T02 — Harness, Node 24 TypeScript, and Python in sim/, all checked in CI | 2 h | 0 h | Verified | [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired |
 | 🟢 Small | <a id="f-001-t03"></a>F-001-T03 — The bridge: one Python worker per run, JSON lines, one schema on both sides | 1.5 h | 0 h | Verified | [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired |
 | — | <a id="f-001-t04"></a>F-001-T04 — Owner: protect main, and switch on GitHub's two alerts | — | 0 h | Completed | — |
+| 🟢 Small | <a id="f-001-t05"></a>F-001-T05 — Four later points on the bridge and the simulation-only check | 0.75 h | 0 h | Verified | [PR #3](https://github.com/voidbrain/jf-sebastian-army/pull/3) implemented |
 
 </details>
 
@@ -190,7 +191,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Field | Value |
 |---|---|
-| PR / evidence | Steps: F-001-T01: evidence: 1 entry, newest 2026-12-30 The owner in chat: "create jf". The public repository exists since that day. · F-001-T02: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code; evidence: 1 entry, newest 2026-12-30 A reader in a fresh context, on b4b9ce71d: harness 18.0.1 is checked in CI, 46 rules with 0 open, every action pinned to a commit, links to a robot are refused with tests. CI green on pull request #2. · F-001-T03: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code; evidence: 1 entry, newest 2026-12-30 A reader in a fresh context, on b4b9ce71d: tests with the real worker show progress and one report, five wrong requests refused on both sides, the time limit with the worker and its child ended, a stop, and the kill of one that does not listen. For the size limits only the refusal was tested then; pull request #3 tests that the process is gone too. · F-001-T04: evidence: 1 entry, newest 2026-12-30 The owner's yes in chat: "protect and switch". Read on GitHub the same day: main requires check, administrators included; Dependabot alerts and security updates and CodeQL are on; the job protection is green on main. · F-001-T05: [PR #3](https://github.com/voidbrain/jf-sebastian-army/pull/3) implemented. — |
+| PR / evidence | Steps: F-001-T01: evidence: 1 entry, newest 2026-12-30 The owner in chat: "create jf". The public repository exists since that day. · F-001-T02: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code; evidence: 1 entry, newest 2026-12-30 A reader in a fresh context, on b4b9ce71d: harness 18.0.1 is checked in CI, 46 rules with 0 open, every action pinned to a commit, links to a robot are refused with tests. CI green on pull request #2. · F-001-T03: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code; evidence: 1 entry, newest 2026-12-30 A reader in a fresh context, on b4b9ce71d: tests with the real worker show progress and one report, five wrong requests refused on both sides, the time limit with the worker and its child ended, a stop, and the kill of one that does not listen. For the size limits only the refusal was tested then; pull request #3 tests that the process is gone too. · F-001-T04: evidence: 1 entry, newest 2026-12-30 The owner's yes in chat: "protect and switch". Read on GitHub the same day: main requires check, administrators included; Dependabot alerts and security updates and CodeQL are on; the job protection is green on main. · F-001-T05: [PR #3](https://github.com/voidbrain/jf-sebastian-army/pull/3) implemented; evidence: 1 entry, newest 2026-12-30 An independent reader in a fresh context, on 07d8fe168 (main, pull request #3 merged): verified. He found two things beside it, now F-001-T06: the test of endless output failed 1 of 15 times though the bridge was right, and the check missed a module reached through a second name. · F-001-T06: [PR #4](https://github.com/voidbrain/jf-sebastian-army/pull/4) implemented. — |
 | Components | — |
 | Decisions | — |
 | Opened | 2026-12-30 |
