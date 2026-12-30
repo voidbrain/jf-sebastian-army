@@ -16,6 +16,7 @@ SIM = Path(__file__).parents[1]
 REQUEST = {
     "type": "run",
     "run": "run-1",
+    "bot": "stand-in",
     "simulator": "stand-in",
     "scenario": "stand-in",
     "seed": 7,

@@ -4,7 +4,14 @@ import { test } from 'node:test';
 import { BridgeError, runSimulation, type BridgeErrorCode, type RunOptions, type RunRequest } from '../src/bridge.ts';
 import { runWorker } from '../src/worker-process.ts';
 
-const request: RunRequest = { run: 'run-1', simulator: 'stand-in', scenario: 'stand-in', seed: 7, durationS: 5 };
+const request: RunRequest = {
+  run: 'run-1',
+  bot: 'stand-in',
+  simulator: 'stand-in',
+  scenario: 'stand-in',
+  seed: 7,
+  durationS: 5,
+};
 
 const refuses = (code: BridgeErrorCode, text: RegExp) => (error: unknown) => {
   assert.ok(error instanceof BridgeError, String(error));
@@ -41,6 +48,7 @@ test('a run gives progress and then a report that names its simulator', async ()
   assert.deepEqual(report, {
     type: 'report',
     run: 'run-1',
+    bot: 'stand-in',
     simulator: 'stand-in',
     scenario: 'stand-in',
     seed: 7,
@@ -102,8 +110,16 @@ test('what a library prints does not reach the messages', async () => {
 
 // Both sides read the one schema: what Node would refuse to send, the worker refuses to take.
 
+test('the simulation refuses a bot it does not run', async () => {
+  await assert.rejects(
+    runSimulation({ ...request, bot: 'invented-balancer' }),
+    refuses('simulation', /The stand-in runs no bot called invented-balancer/),
+  );
+});
+
 const wrong: [string, object][] = [
   ['a run without a name', { ...request, run: '' }],
+  ['a run without a bot', { ...request, bot: undefined }],
   ['a field nobody knows', { ...request, robot: 'real' }],
   ['a seed that is not whole', { ...request, seed: 1.5 }],
   ['no duration', { ...request, durationS: 0 }],
@@ -186,6 +202,12 @@ const misbehaviour: [string, string, BridgeErrorCode, RegExp][] = [
   ],
   ['a message outside the schema', 'print(json.dumps({"type": "drive"}))', 'message', /wrong message/],
   ['an answer for another run', `print('{"type": "stopped", "run": "run-2"}')`, 'message', /another run/],
+  [
+    'a report for another bot',
+    'del request["durationS"]\nprint(json.dumps({**request, "type": "report", "bot": "tail", "passed": True, "measures": {}}))',
+    'message',
+    /another run/,
+  ],
   ['a message after the last one', `print('${report}')\nprint('${report}')`, 'message', /after its last/],
   ['an end without a report', 'sys.exit("out of memory")', 'process', /exit code 1\). out of memory/],
 ];
