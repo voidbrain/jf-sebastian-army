@@ -18,7 +18,8 @@
     ".github/workflows/**",
     "package.json",
     "sim/pyproject.toml",
-    "tools/check-simulation-only.mjs"
+    "tools/check-simulation-only.mjs",
+    "tools/check-simulation-only.py"
   ],
   "capabilities": [
     "bounded-edit"
@@ -46,7 +47,11 @@
     {
       "pr": 1,
       "note": "implemented"
+    },
+    {
+      "pr": 2,
+      "note": "what a second reader found, repaired"
     }
   ],
-  "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test"
+  "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code"
 }

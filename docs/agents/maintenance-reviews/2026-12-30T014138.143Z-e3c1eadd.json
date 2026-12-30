@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "reviewed": "2026-12-30T01:41:38.143Z",
+  "inputs": {
+    "AGENTS.md": "785b4f90b8f1892e1b03a8a5698266e5f31f0520ef62b151090667de5d1d870d",
+    "docs/agents/areas.md": "06cf1a512ab909dff15c6bb858c83f12d39e620dcc07a6e343721ddb43fdd399"
+  },
+  "measurements": {
+    "samples": 0,
+    "latestAt": null,
+    "operations": {
+      "adoption": {
+        "samples": 0,
+        "durationMs": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "conflicts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "unnecessaryPrompts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "repeatedContextLoads": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        }
+      },
+      "reconciliation": {
+        "samples": 0,
+        "durationMs": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "conflicts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "unnecessaryPrompts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "repeatedContextLoads": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        }
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "kind": "none",
+      "disposition": "no-change",
+      "target": "F-001",
+      "evidence": "Project lines only: the area notes and two lines of AGENTS.md now say what the repaired bridge, its guard and the check do, with the limit that remains. Each reworded line has its answer in docs/rules-enforced.json; the shared rules are unchanged."
+    }
+  ]
+}
