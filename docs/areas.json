@@ -1,0 +1,58 @@
+{
+  "areas": [
+    {
+      "id": "foundation",
+      "title": "Phase 1: foundation",
+      "scope": "The repository, its checks and the bridge between Node and Python",
+      "acceptance": "Every check is green in CI and one run crosses the bridge, with its limits and its stop tested"
+    },
+    {
+      "id": "robot-models",
+      "title": "Phase 1: robot models",
+      "scope": "From a design in Blueprints to a MuJoCo model; first the two-wheeler with legs",
+      "acceptance": "The model loads and steps in MuJoCo, and its masses, joints and limits are those of the design"
+    },
+    {
+      "id": "worlds-checks",
+      "title": "Phase 1: worlds and pass checks",
+      "scope": "Worlds as code, the controllers, the repeated runs and their report",
+      "acceptance": "All 20 varied runs of every scenario pass, a controller that does nothing fails them all, and the owner accepts the report"
+    },
+    {
+      "id": "mcp-server",
+      "title": "Phase 1: MCP server",
+      "scope": "The tools NERV calls: list the bots and scenarios, run one in simulation, read its report",
+      "acceptance": "A client lists, runs and reads a report; a request for a real robot is refused"
+    },
+    {
+      "id": "real-robot",
+      "title": "Phase 2: one real robot behind the four gates",
+      "scope": "The owner's yes for each run, a fence, a stop that always wins, and a passed simulation first",
+      "acceptance": "Planned when phase 1 is accepted"
+    },
+    {
+      "id": "air",
+      "title": "Phase 3: air",
+      "scope": "Gazebo with ArduPilot in a container: the flying wing and a quad",
+      "acceptance": "Planned when phase 2 works"
+    },
+    {
+      "id": "water",
+      "title": "Phase 3: water",
+      "scope": "Buoyancy and currents in Gazebo, with ArduSub",
+      "acceptance": "Planned when phase 2 works"
+    },
+    {
+      "id": "training",
+      "title": "Phase 3: training",
+      "scope": "Learned skills, trained on the Mac and checked by the same scenarios",
+      "acceptance": "Planned when phase 2 works"
+    },
+    {
+      "id": "camera-pilot",
+      "title": "Phase 3: camera pilot",
+      "scope": "A drone or the wing flies from its own video, in simulation first",
+      "acceptance": "F-005"
+    }
+  ]
+}

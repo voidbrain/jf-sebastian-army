@@ -1,0 +1,27 @@
+# Shared agents and commands in .claude/ are versioned; only local state is ignored.
+.claude/settings.local.json
+.claude/worktrees/
+.DS_Store
+
+# Node and Python
+node_modules
+coverage/
+sbom.cdx.json
+sim/.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Optional local friction measurements; never automatic telemetry.
+.harness/friction.jsonl
+# Optional local agent-behaviour run counts (tools/behaviour.mjs); never automatic telemetry.
+.harness/behaviour.jsonl
+
+.harness/friction-session.json
+.harness/review-outcomes.json
+
+# The complete test report the quiet reporter pairs with (tools/quiet-reporter.mjs).
+.test-report.txt
+
+# Built backlog view: npm run work:build writes it; CI publishes it to the backlog-views branch
+docs/BACKLOG.md

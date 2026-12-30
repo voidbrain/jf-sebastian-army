@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "F-003-T05",
+  "parent": "F-003",
+  "title": "Controller, stage 2: legs that stand up, crouch and keep the body level",
+  "goal": "The robot uses its legs",
+  "status": "planned",
+  "acceptance": [
+    "From a full crouch the robot stands up without falling",
+    "It goes down and up while it balances and while it drives",
+    "With one wheel higher than the other, the legs bring the body level again",
+    "No joint is asked for more than its angle, speed or force allows; stage 1 still passes its three scenarios"
+  ],
+  "dependsOn": [
+    "F-003-T03"
+  ],
+  "resources": [
+    "sim/jf_sim/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "large",
+    "estimate": "5 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. New with the legs, and the least certain number here: between 4 h and 8 h. Balance changes with height, and hip, knee and wheel have to work together.",
+    "reviewed": "2026-12-30",
+    "agentHours": 5,
+    "baselineAgentHours": 5
+  },
+  "category": "code",
+  "areas": [
+    "worlds-checks"
+  ]
+}

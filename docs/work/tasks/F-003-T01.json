@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "F-003-T01",
+  "parent": "F-003",
+  "title": "Worlds as code: floor, ramp, obstacles, a bump under one wheel",
+  "goal": "Places to test in",
+  "status": "planned",
+  "acceptance": [
+    "A flat floor, a 10° ramp, an obstacle course and a bump that only one wheel meets, each a function with its sizes, friction, slope and light as parameters",
+    "Each world loads in MuJoCo with the invented robot standing in it"
+  ],
+  "dependsOn": [
+    "F-002-T02"
+  ],
+  "resources": [
+    "sim/jf_sim/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "medium",
+    "estimate": "2 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. The plan had 1.5 h for three worlds; the bump adds 0.5 h.",
+    "reviewed": "2026-12-30",
+    "agentHours": 2,
+    "baselineAgentHours": 2
+  },
+  "category": "code",
+  "areas": [
+    "worlds-checks"
+  ]
+}

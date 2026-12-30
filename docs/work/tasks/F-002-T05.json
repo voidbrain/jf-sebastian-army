@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "F-002-T05",
+  "parent": "F-002",
+  "title": "Owner: choose the robot from the pictures",
+  "goal": "The first robot is known",
+  "status": "closed",
+  "acceptance": [
+    "The owner has chosen one of the pictures"
+  ],
+  "dependsOn": [],
+  "resources": [
+    "AGENTS.md"
+  ],
+  "capabilities": [
+    "owner-review"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The owner's answer, recorded with its date"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "small",
+    "estimate": "0 remaining",
+    "basis": "Done 2026-12-30.",
+    "reviewed": "2026-12-30",
+    "agentHours": 0,
+    "ownerHours": 0,
+    "ownerKind": "decision"
+  },
+  "category": "owner-check",
+  "areas": [
+    "robot-models"
+  ],
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "text": "The owner in chat, from two pictures: \"b. skip a\". B is the two-wheeler with legs; the plain two-wheeler is out.",
+      "link": "docs/decisions/first-robot.md"
+    }
+  ]
+}

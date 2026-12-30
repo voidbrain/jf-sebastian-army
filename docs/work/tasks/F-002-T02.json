@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "F-002-T02",
+  "parent": "F-002",
+  "title": "Write the model for MuJoCo, and load it",
+  "goal": "A model that MuJoCo runs",
+  "status": "planned",
+  "acceptance": [
+    "The invented design loads and steps in MuJoCo for 10 s without a warning",
+    "Total mass, centre of mass and inertia match the design within 1 %, in more than one pose of the legs",
+    "Hip, knee and wheel stop at their limits of angle, speed and force",
+    "The legs do not pass through the body",
+    "MuJoCo is added to sim/ and to the allowed imports; the report can name it as its simulator"
+  ],
+  "dependsOn": [
+    "F-002-T01"
+  ],
+  "resources": [
+    "sim/jf_sim/**",
+    "sim/pyproject.toml",
+    "tools/check-simulation-only.mjs",
+    "schema/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "medium",
+    "estimate": "3 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. The plan had 2 h; two kinds of motors, collisions between leg and body and checks in several poses add 1 h.",
+    "reviewed": "2026-12-30",
+    "agentHours": 3,
+    "baselineAgentHours": 3
+  },
+  "category": "code",
+  "areas": [
+    "robot-models"
+  ]
+}

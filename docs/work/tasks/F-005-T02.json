@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "F-005-T02",
+  "parent": "F-005",
+  "title": "Owner: a drone or the wing first, and its first task",
+  "goal": "One aircraft and one task",
+  "status": "planned",
+  "acceptance": [
+    "The owner has chosen the aircraft and the task"
+  ],
+  "dependsOn": [
+    "F-005-T01"
+  ],
+  "resources": [
+    "AGENTS.md"
+  ],
+  "capabilities": [
+    "owner-review"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The owner's answer, recorded with its date"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "small",
+    "estimate": "0.25 h of the owner",
+    "basis": "An estimate of 2026-12-30: one page to read, one answer.",
+    "reviewed": "2026-12-30",
+    "agentHours": 0,
+    "ownerHours": 0.25,
+    "ownerKind": "decision"
+  },
+  "category": "owner-check",
+  "areas": [
+    "camera-pilot"
+  ]
+}
