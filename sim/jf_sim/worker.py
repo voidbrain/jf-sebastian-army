@@ -96,6 +96,17 @@ def answer(simulate: Simulate | None) -> int:
     return 0
 
 
+def end_group() -> NoReturn:
+    """Kill every process of this group, from outside it: macOS can stop at the caller and spare the others."""
+    group = os.getpgrp()
+    os.setpgid(0, 0)
+    try:
+        os.killpg(group, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass  # Nobody is left, or only processes that have ended already.
+    os._exit(0)
+
+
 def guard(to_worker: int, worker_lives: int) -> NoReturn:
     """Pass the input on, and end the whole group once the worker has ended or did not stop in time.
 
@@ -108,7 +119,7 @@ def guard(to_worker: int, worker_lives: int) -> NoReturn:
         wait = None if deadline is None else max(0, deadline - time.monotonic())
         ready = select.select(sources, [], [], wait)[0]
         if not ready or worker_lives in ready:
-            os.killpg(0, signal.SIGKILL)
+            end_group()
         chunk = os.read(0, MAX_REQUEST_BYTES)
         line, end, more = (received + chunk).partition(b"\n")
         try:
