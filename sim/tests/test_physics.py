@@ -101,7 +101,7 @@ def test_a_joint_driven_with_all_it_has_keeps_its_limits(name, way):
         assert stop - math.radians(1) < furthest < stop + math.radians(1)
 
 
-@pytest.mark.parametrize("ways", itertools.product([1, -1], repeat=3))
+@pytest.mark.parametrize("ways", list(itertools.product([1, -1], repeat=3)))
 @pytest.mark.parametrize("mirror", [1, -1])
 def test_all_joints_at_once_keep_their_stops(ways, mirror):
     drive = dict(zip(JOINTS, [*ways, *(mirror * way for way in ways)], strict=True))
