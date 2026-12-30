@@ -68,36 +68,39 @@ test('there are four tools, and only one of them does more than read', async (t)
   assert.match(client.getInstructions()!, /only simulates/);
 });
 
-test('the lists say which bot waits, and that the stand-in is not physics', async (t) => {
+test('the lists say what runs in which bot, and that the stand-in is not physics', async (t) => {
   const { call } = await connect(t);
-  const { bots } = await call<{ bots: { id: string; waitsFor?: string }[] }>('list_bots');
+  const { bots } = await call<{ bots: { id: string; description: string }[] }>('list_bots');
   assert.deepEqual(
-    bots.map(({ id, waitsFor }) => [id, waitsFor]),
-    [
-      ['stand-in', undefined],
-      ['invented-balancer', 'no simulator has loaded its model yet'],
-    ],
+    bots.map(({ id }) => id),
+    ['stand-in', 'invented-balancer'],
   );
+  assert.match(bots[1]!.description, /guesses/);
   assert.equal(python('from jf_sim.invented import design; print(design()["name"])').trim(), bots[1]!.id);
-  const { scenarios } = await call<{ scenarios: { id: string; physics: boolean }[] }>('list_scenarios');
+  const { scenarios } = await call<{ scenarios: { id: string; physics: boolean; bots: string[] }[] }>('list_scenarios');
   assert.deepEqual(
-    scenarios.map(({ id, physics }) => [id, physics]),
-    [['stand-in', false]],
+    scenarios.map(({ id, physics, bots }) => [id, physics, bots]),
+    [
+      ['stand-in', false, ['stand-in']],
+      ['motors-off', true, ['invented-balancer']],
+    ],
   );
 });
 
 test('every scenario runs, and its report is read again by its hash', async (t) => {
   const { call, folder } = await connect(t);
-  const { scenarios } = await call<{ scenarios: { id: string; bots: string[] }[] }>('list_scenarios');
-  for (const { id, bots } of scenarios)
+  const { scenarios } = await call<{
+    scenarios: { id: string; bots: string[]; simulator: string; physics: boolean }[];
+  }>('list_scenarios');
+  for (const { id, bots, simulator, physics } of scenarios)
     for (const bot of bots) {
       const kept = await call<Kept>('run_scenario', { bot, scenario: id, seed: 7, durationS: 5 });
       const { measures, ...report } = kept.report;
       assert.deepEqual(report, {
         bot,
         scenario: id,
-        simulator: 'stand-in',
-        physics: false,
+        simulator,
+        physics,
         seed: 7,
         durationS: 5,
         passed: true,
@@ -129,7 +132,7 @@ test('a real robot is refused in words that say so, and nothing runs', async (t)
 test('what is not there, cannot run or is asked wrongly is refused by name', async (t) => {
   const { client, refusal, reports } = await connect(t);
   const wrong: [object, RegExp][] = [
-    [{ ...run, bot: 'invented-balancer' }, /invented-balancer cannot be simulated: no simulator has loaded its model/],
+    [{ ...run, bot: 'invented-balancer' }, /The scenario stand-in is not for invented-balancer\. It is for stand-in/],
     [{ ...run, bot: 'tail' }, /no bot called tail/],
     [{ ...run, scenario: 'moon' }, /no scenario called moon/],
     [{ ...run, seed: -1 }, /it\/seed must be >= 0/],

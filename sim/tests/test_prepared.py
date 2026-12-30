@@ -1,4 +1,4 @@
-"""What of phase 1 can be proven without MuJoCo. That a model loads and steps is proven where MuJoCo is."""
+"""What is proven without MuJoCo; test_physics.py loads and steps the model."""
 
 import math
 from dataclasses import replace
@@ -9,7 +9,7 @@ import pytest
 from jf_sim import scenarios, worlds
 from jf_sim.invented import WHEEL_RADIUS, design
 from jf_sim.mjcf import write_model
-from jf_sim.motors import torque
+from jf_sim.motors import drive
 from jf_sim.pose import LEVEL, about, times, turned, whole
 from jf_sim.robot import read_robot
 from jf_sim.scenarios import Moment
@@ -71,7 +71,7 @@ def test_a_pose_moves_the_weight():
 
 def test_the_model_holds_every_joint_motor_and_sensor_with_its_limits():
     model = read(write_model(ROBOT, worlds.flat()))
-    motors = {motor.get("joint"): motor for motor in model.findall("actuator/motor")}
+    motors = {motor.get("joint"): motor for motor in model.findall("actuator/general")}
     for joint in ROBOT.joints:
         written = next(element for element in model.iter("joint") if element.get("name") == joint.id)
         assert written.get("limited") == ("false" if joint.angle_rad is None else None)
@@ -82,18 +82,16 @@ def test_the_model_holds_every_joint_motor_and_sensor_with_its_limits():
     assert len(model.findall("sensor/rangefinder")) == 2
 
 
-def test_a_motor_gives_no_more_than_it_has():
+def test_a_motor_is_driven_by_the_torque_that_is_wanted():
     axle = next(joint for joint in ROBOT.joints if joint.id == "left-axle")
     most, fastest = axle.torque_nm, axle.speed_rad_s
-    assert torque(axle, 9, 0) == most
-    assert torque(axle, -9, 0) == -most
-    assert torque(axle, most / 4, 0) == most / 4
-    assert torque(axle, 9, fastest / 2) == pytest.approx(most / 2)
-    assert torque(axle, 9, fastest) == 0
-    assert torque(axle, 9, 2 * fastest) == 0
-    # Braking.
-    assert torque(axle, -9, fastest) == -most
-    assert torque(axle, 9, -fastest) == most
+    assert drive(axle, most / 4, 0) == pytest.approx(1 / 4)
+    assert drive(axle, 9, 0) == 1
+    assert drive(axle, -9, 0) == -1
+    # Already turning, it needs more to give the same.
+    assert drive(axle, most / 4, fastest / 2) == pytest.approx(3 / 4)
+    assert drive(axle, 0, fastest / 2) == pytest.approx(1 / 2)
+    assert drive(axle, most, fastest / 2) == 1
 
 
 def surface(block: worlds.Block, x: float) -> float:
