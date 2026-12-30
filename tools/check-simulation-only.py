@@ -54,9 +54,7 @@ def is_allowed(file, module):
     if module in LISTS["alone"]:
         only = LISTS["alone"][module]
         return only is None or file in only
-    return any(
-        module == name or module.startswith(name + ".") for name in LISTS["imports"]
-    )
+    return any(module == name or module.startswith(name + ".") for name in LISTS["imports"])
 
 
 def is_module_of_another(node):
@@ -75,9 +73,7 @@ def root_of(node):
 def look(file, tree):
     """Yield every finding of one file."""
     remarks = docstrings(tree)
-    members = {
-        name for name, only in LISTS["os"].items() if only is None or file in only
-    }
+    members = {name for name, only in LISTS["os"].items() if only is None or file in only}
     names = {"os": {"os"}, "sys": {"sys"}}
     modules, bases = set(), set()
     for node in ast.walk(tree):
@@ -98,41 +94,26 @@ def look(file, tree):
             case ast.ImportFrom(level=0):
                 if not is_allowed(file, node.module):
                     yield f"imports {node.module}"
-                elif node.module == "os" and any(
-                    name.name not in members for name in node.names
-                ):
+                elif node.module == "os" and any(name.name not in members for name in node.names):
                     yield "uses from os"
                 for name in node.names:
-                    private = is_private(name.name) and not node.module.startswith(
-                        "jf_sim"
-                    )
-                    if (
-                        private
-                        or name.name in INSIDE
-                        or (node.module, name.name) == ("sys", "modules")
-                    ):
+                    private = is_private(name.name) and not node.module.startswith("jf_sim")
+                    if private or name.name in INSIDE or (node.module, name.name) == ("sys", "modules"):
                         yield f"uses .{name.name}"
             case ast.Attribute(value=ast.Name(id=base)) if base in names["os"]:
                 if node.attr not in members:
                     yield f"uses os.{node.attr}"
-            case ast.Attribute(value=ast.Name(id=base), attr="modules") if (
-                base in names["sys"]
-            ):
+            case ast.Attribute(value=ast.Name(id=base), attr="modules") if base in names["sys"]:
                 yield "uses .modules"
             case ast.Attribute() if node.attr in INSIDE or (
-                is_private(node.attr)
-                and (root_of(node) in modules or is_module_of_another(node))
+                is_private(node.attr) and (root_of(node) in modules or is_module_of_another(node))
             ):
                 yield f"uses .{node.attr}"
             case ast.Name() if node.id in NAMES:
                 yield f"uses {node.id}"
-            case ast.Name() if (
-                id(node) not in bases and node.id in names["os"] | names["sys"]
-            ):
+            case ast.Name() if id(node) not in bases and node.id in names["os"] | names["sys"]:
                 yield f"uses {'os' if node.id in names['os'] else 'sys'}"
-            case ast.Constant(value=str() | bytes() as value) if (
-                id(node) not in remarks
-            ):
+            case ast.Constant(value=str() | bytes() as value) if id(node) not in remarks:
                 text = value if isinstance(value, str) else value.decode("latin-1")
                 if found := re.search(LISTS["device"], text):
                     yield f"uses {found[0]}"
@@ -161,9 +142,7 @@ def main():
     found = []
     for path in sorted((ROOT / "sim").rglob("*.py*")):
         file = path.relative_to(ROOT).as_posix()
-        if path.suffix not in (".py", ".pyw") or file.startswith(
-            ("sim/.venv/", "sim/tests/")
-        ):
+        if path.suffix not in (".py", ".pyw") or file.startswith(("sim/.venv/", "sim/tests/")):
             continue
         try:
             tree = ast.parse(path.read_text("utf-8"))
