@@ -3,10 +3,14 @@
 Reads one `run` request as a JSON line, writes progress and then one last message as JSON lines, and ends.
 A `stop` line, or the end of the input, stops the run. Every message in and out is checked against the shared
 schema.
+
+A second process, the guard, passes the input on and ends the run when the simulation does not stop.
 """
 
 import json
 import os
+import select
+import signal
 import sys
 import threading
 import time
@@ -69,9 +73,6 @@ def answer(simulate: Simulate | None) -> int:
         except ValueError:
             pass
         stopping.set()
-        # Node may be gone and cannot kill a simulation that does not listen.
-        time.sleep(GRACE_S)
-        os._exit(1)
 
     try:
         request = read_message(sys.stdin.buffer)
@@ -95,7 +96,47 @@ def answer(simulate: Simulate | None) -> int:
     return 0
 
 
+def guard(to_worker: int, worker_lives: int) -> NoReturn:
+    """Pass the input on, and end the whole group once the worker has ended or did not stop in time.
+
+    A process of its own: a simulation can hold the interpreter, and Node may be gone and cannot kill it.
+    """
+    received = b""
+    sources = [0, worker_lives]
+    deadline = None
+    while True:
+        wait = None if deadline is None else max(0, deadline - time.monotonic())
+        ready = select.select(sources, [], [], wait)[0]
+        if not ready or worker_lives in ready:
+            os.killpg(0, signal.SIGKILL)
+        chunk = os.read(0, MAX_REQUEST_BYTES)
+        line, end, more = (received + chunk).partition(b"\n")
+        try:
+            os.write(to_worker, (line + end)[len(received) :])
+        except BrokenPipeError:
+            pass  # The worker is ending: the next turn sees it.
+        received += chunk
+        # The request is one line. All that follows it, and the end of the input, is a stop.
+        if more or not chunk:
+            os.close(to_worker)
+            sources = [worker_lives]
+            deadline = time.monotonic() + GRACE_S
+
+
 def main(simulate: Simulate | None = None) -> NoReturn:
+    # Node starts the worker as the leader of a group. Whoever else starts it is not in the one killed.
+    if os.getpgrp() != os.getpid():
+        os.setpgid(0, 0)
+    from_guard, to_worker = os.pipe()
+    worker_lives, held_until_the_end = os.pipe()
+    if os.fork() == 0:
+        os.close(held_until_the_end)
+        os.close(from_guard)
+        os.closerange(1, 3)
+        guard(to_worker, worker_lives)
+    os.dup2(from_guard, 0)
+    for end in (from_guard, to_worker, worker_lives):
+        os.close(end)
     code = answer(simulate)
     # Not sys.exit: the thread that waits for a stop may still hold standard input, and Python aborts over it.
     sys.stderr.flush()

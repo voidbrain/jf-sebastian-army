@@ -9,6 +9,8 @@ import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 const SIM_FOLDER = fileURLToPath(new URL('../sim/', import.meta.url));
 const PYTHON = `${SIM_FOLDER}.venv/bin/python`;
 const STDERR_KEPT = 2000;
+/** How long the output may stay silent once the worker has ended, before a run stops waiting for its end. */
+const DRAIN_MS = 250;
 
 export interface RunRequest {
   run: string;
@@ -35,14 +37,17 @@ export interface Report {
   measures: Record<string, number>;
 }
 
-type FromWorker = Progress | Report | { type: 'stopped'; run: string } | { type: 'failed'; message: string };
+export type ToWorker = (RunRequest & { type: 'run' }) | { type: 'stop'; run: string };
+
+export type FromWorker = Progress | Report | { type: 'stopped'; run: string } | { type: 'failed'; message: string };
 
 export type RunResult = { outcome: 'finished'; report: Report } | { outcome: 'stopped' };
 
 export interface RunOptions {
   /** Aborting asks the simulation to stop; one that does not is killed after `graceMs`. */
   signal?: AbortSignal;
-  onProgress?: (progress: Progress) => void;
+  /** An error it throws ends the run and is given back; so does a promise it rejects while the run goes on. */
+  onProgress?: (progress: Progress) => unknown;
   limits?: Partial<Limits>;
 }
 
@@ -54,6 +59,9 @@ interface Limits {
 }
 
 const LIMITS: Limits = { timeMs: 60_000, graceMs: 2_000, messageBytes: 64 * 1024, outputBytes: 4 * 1024 * 1024 };
+
+/** What an answer repeats of its request. */
+const ASKED = ['run', 'simulator', 'scenario', 'seed'] as const;
 
 /** What went wrong: a limit (time, or the size of one message or of all of them), a wrong message, a failure the simulation reported, or its process. */
 export type BridgeErrorCode = 'request' | 'time' | 'size' | 'message' | 'simulation' | 'process';
@@ -72,11 +80,11 @@ ajv.addSchema(JSON.parse(readFileSync(new URL('../schema/run-messages.schema.jso
 const isRequest: ValidateFunction = ajv.compile({ $ref: 'run-messages#/$defs/run' });
 const isFromWorker: ValidateFunction<FromWorker> = ajv.compile({ $ref: 'run-messages#/$defs/fromWorker' });
 
-/** Runs one simulation in the Python process these arguments start. Settles only after its process has ended, so a run never leaves one behind. */
+/** Runs one simulation in the Python process these arguments start. Settles only after its process has ended. */
 export async function runWorker(args: string[], request: RunRequest, options: RunOptions = {}): Promise<RunResult> {
   const { signal, onProgress } = options;
   const limits = { ...LIMITS, ...options.limits };
-  const message = { type: 'run', ...request };
+  const message: ToWorker = { ...request, type: 'run' };
   if (!isRequest(message))
     throw new BridgeError('request', `The request is wrong: ${ajv.errorsText(isRequest.errors)}.`);
   if (signal?.aborted) return { outcome: 'stopped' };
@@ -84,33 +92,43 @@ export async function runWorker(args: string[], request: RunRequest, options: Ru
     throw new BridgeError('process', 'The Python packages are not installed. Run `npm run sim:install`.');
 
   // The worker gets PATH and nothing else of this environment: no key or token reaches a simulation.
-  // It leads a process group of its own, so whatever it starts ends with it.
+  // It leads a process group of its own, which is killed as a whole.
   const worker = spawn(PYTHON, args, { cwd: SIM_FOLDER, env: { PATH: process.env.PATH }, detached: true });
 
   return new Promise((resolve, reject) => {
-    let failure: unknown;
+    // First of all: without a listener, a process that cannot start would end Node.
+    worker.on('error', (error) =>
+      reject(new BridgeError('process', `The simulation could not start: ${error.message}`)),
+    );
+    // No process: the error above is on its way, and with no file left to open there are no streams either.
+    if (!worker.pid) return;
+
+    let failure: { error: unknown } | undefined;
     let last: Exclude<FromWorker, Progress> | undefined;
     let unread = Buffer.alloc(0);
     let received = 0;
     let stderr = '';
     let grace: NodeJS.Timeout | undefined;
     let killed = false;
+    let drain: NodeJS.Timeout | undefined;
 
     const kill = () => {
       try {
-        if (worker.pid) process.kill(-worker.pid, 'SIGKILL');
+        process.kill(-worker.pid!, 'SIGKILL');
       } catch {
         // The whole group has ended already.
       }
     };
 
-    const fail = (code: BridgeErrorCode, text: string) => {
-      failure ??= new BridgeError(code, text);
+    const failWith = (error: unknown) => {
+      failure ??= { error };
       kill();
     };
+    const fail = (code: BridgeErrorCode, text: string) => failWith(new BridgeError(code, text));
+    const line = (toWorker: ToWorker) => `${JSON.stringify(toWorker)}\n`;
     const stop = () => {
       if (grace) return;
-      worker.stdin.end(`${JSON.stringify({ type: 'stop', run: request.run })}\n`);
+      worker.stdin.end(line({ type: 'stop', run: request.run }));
       grace = setTimeout(() => {
         killed = true;
         kill();
@@ -120,42 +138,40 @@ export async function runWorker(args: string[], request: RunRequest, options: Ru
       clearTimeout(timer);
       stop();
     };
-    // First of all: without a listener, a process that cannot start would end Node.
-    worker.on('error', (error) => {
-      failure ??= new BridgeError('process', `The simulation could not start: ${error.message}`);
-    });
-
     const timer = setTimeout(() => {
-      failure ??= new BridgeError('time', `The simulation took longer than ${limits.timeMs / 1000} s and was stopped.`);
+      failure ??= {
+        error: new BridgeError('time', `The simulation took longer than ${limits.timeMs / 1000} s and was stopped.`),
+      };
       stop();
     }, limits.timeMs);
 
-    const readLine = (line: string) => {
+    const readLine = (text: string) => {
       let parsed: unknown;
       try {
-        parsed = JSON.parse(line);
+        parsed = JSON.parse(text);
       } catch {
         return fail('message', 'The simulation sent a line that is not JSON.');
       }
       if (!isFromWorker(parsed))
         return fail('message', `The simulation sent a wrong message: ${ajv.errorsText(isFromWorker.errors)}.`);
       if (last) return fail('message', 'The simulation sent a message after its last one.');
-      if ('run' in parsed && parsed.run !== request.run)
+      const answered = parsed as Partial<Report>;
+      if (ASKED.some((name) => name in answered && answered[name] !== request[name]))
         return fail('message', 'The simulation answered for another run.');
       if (parsed.type !== 'progress') {
         last = parsed;
         return;
       }
       try {
-        onProgress?.(parsed);
+        Promise.resolve(onProgress?.(parsed)).catch(failWith);
       } catch (error) {
-        failure = error;
-        kill();
+        failWith(error);
       }
     };
 
     worker.stdout.on('data', (chunk: Buffer) => {
       if (failure) return;
+      drain?.refresh();
       received += chunk.length;
       if (received > limits.outputBytes)
         return fail('size', `The simulation sent more than ${limits.outputBytes} bytes in all.`);
@@ -175,12 +191,20 @@ export async function runWorker(args: string[], request: RunRequest, options: Ru
     // A worker that ended early closes its input; how it ended is told by `close`.
     worker.stdin.on('error', () => {});
 
-    worker.on('exit', kill);
+    worker.on('exit', () => {
+      kill();
+      // A process that left the group may hold the output open for ever: `close` comes once both are destroyed.
+      drain = setTimeout(() => {
+        worker.stdout.destroy();
+        worker.stderr.destroy();
+      }, DRAIN_MS);
+    });
     worker.on('close', (code) => {
       clearTimeout(timer);
       clearTimeout(grace);
+      clearTimeout(drain);
       signal?.removeEventListener('abort', stopForCaller);
-      if (failure) reject(failure);
+      if (failure) reject(failure.error);
       else if (last?.type === 'failed') reject(new BridgeError('simulation', last.message));
       else if (last?.type === 'report' && code === 0) resolve({ outcome: 'finished', report: last });
       else if (signal?.aborted && (killed || (last?.type === 'stopped' && code === 0))) resolve({ outcome: 'stopped' });
@@ -191,6 +215,6 @@ export async function runWorker(args: string[], request: RunRequest, options: Ru
     });
 
     signal?.addEventListener('abort', stopForCaller, { once: true });
-    worker.stdin.write(`${JSON.stringify(message)}\n`);
+    worker.stdin.write(line(message));
   });
 }
