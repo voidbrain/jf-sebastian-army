@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { findLinks } from '../tools/check-simulation-only.mjs';
 
-/** What the check finds in an invented project with this one file. */
-function linksOf(file: string, text: string): string[] {
+/** What `look` makes of an invented project with this one file. */
+function inProject<Answer>(file: string, text: string, look: (root: string) => Answer): Answer {
   const root = mkdtempSync(path.join(tmpdir(), 'jf-simulation-only-'));
   try {
     const files = { 'package.json': '{}', 'sim/pyproject.toml': '[project]\ndependencies = []\n', [file]: text };
@@ -14,11 +15,14 @@ function linksOf(file: string, text: string): string[] {
       mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
       writeFileSync(path.join(root, name), content);
     }
-    return findLinks(root);
+    return look(root);
   } finally {
     rmSync(root, { recursive: true });
   }
 }
+
+/** What the check finds there. */
+const linksOf = (file: string, text: string) => inProject(file, text, findLinks);
 
 test('this project has no way to reach a real robot', () => {
   assert.deepEqual(findLinks('.'), []);
@@ -97,6 +101,8 @@ links.push(
   ['sim/jf_sim/a.py', 'import random\n[q._os for q in [random]]', 'uses ._os'],
   ['sim/jf_sim/a.py', 'from collections import abc\nabc._sys.exit()', 'uses ._sys'],
   ['sim/jf_sim/a.py', 'def f(q): q()._socket', 'uses ._socket'],
+  ['sim/jf_sim/a.py', 'def f(q): q.importlib', 'uses .importlib'],
+  ['sim/jf_sim/a.py', 'from pathlib import importlib', 'uses .importlib'],
   ['sim/jf_sim/a.py', 'from sys import modules', 'uses .modules'],
   ['sim/jf_sim/a.py', 'import sys as s; s.modules', 'uses .modules'],
   ['sim/jf_sim/a.py', "import sys\ngetattr(sys, 'modules')", 'uses sys'],
@@ -168,3 +174,14 @@ for (const [file, text] of honest)
   test(`${file} with "${text.replaceAll('\n', ' ')}" is allowed`, () => {
     assert.deepEqual(linksOf(file, text), []);
   });
+
+test('who reads a private name of another object is told what to write instead', () => {
+  const check = path.resolve('tools/check-simulation-only.mjs');
+  const said = (text: string) =>
+    inProject('sim/jf_sim/a.py', text, (cwd) => spawnSync(process.execPath, [check], { cwd, encoding: 'utf8' }));
+  const { status, stderr } = said('class A:\n    def __eq__(self, other): return self._time == other._time');
+  assert.equal(status, 1);
+  assert.match(stderr, /uses \._time\n/);
+  assert.match(stderr, /give it a name without the underscore, `other\.time`/);
+  assert.doesNotMatch(said('import socket').stderr, /underscore/);
+});
