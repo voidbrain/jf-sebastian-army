@@ -142,7 +142,7 @@ jobs:
           node tools/check-audits.mjs --github
           npm run check:integrations
 
-  # Its own job, so that `check` tells about the code and this one about the setting (F-001-T04).
+  # Its own job, so that `check` tells about the code and this one about the setting (docs/owner/protect-main.md).
   protection:
     runs-on: ubuntu-latest
     timeout-minutes: 5

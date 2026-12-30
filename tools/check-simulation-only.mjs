@@ -1,70 +1,129 @@
 #!/usr/bin/env node
 // `npm run check:simulation-only`: this code only simulates and can reach no real robot (AGENTS.md, "Architecture").
-// It reads the imports of src/ and sim/ (its tests and its installed packages left out) and the dependencies they ship
-// with against the lists below, and refuses the usual ways round them. It is a guard against mistakes: a device path
-// that comes from outside the code is for the reviewer to see. Adding to a list is a reviewed change with its reason; a link to a machine (radio, serial
-// port, Bluetooth, network, GPIO, MAVLink) is never added before the owner's yes to phase 2 and its four gates.
+// It holds the imports of src/ and sim/ (its tests and its installed packages left out) and the dependencies they ship
+// with to the lists below, and refuses the usual ways round them. Each language is read with its own parser, so a remark
+// is never mistaken for code; check-simulation-only.py is the half for Python. It is a guard against mistakes: a name or
+// a device path put together from pieces, or one that comes from outside the code, is for the reviewer to see.
+// Adding to a list is a reviewed change with its reason; a link to a machine (radio, serial port, Bluetooth, network,
+// GPIO, MAVLink) is never added before the owner's yes to phase 2 and its four gates.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
+// A list after a name: only these files.
 const NODE_IMPORTS = {
-  'node:child_process': ['src/bridge.ts'], // starts the Python worker, and only there
+  'node:child_process': ['src/worker-process.ts'], // starts the Python worker, and only there
   'node:crypto': null,
   'node:fs': null,
   'node:url': null,
   'ajv/dist/2020.js': null,
 };
+const PROCESS_FILE = 'src/worker-process.ts'; // can start any Python: the bridge alone comes to it
+const BRIDGE = 'src/bridge.ts';
+const WORKER = "['-m', 'jf_sim.worker']"; // all the bridge may start
+const PROCESS_MEMBERS = ['argv', 'env', 'exit', 'exitCode', 'kill', 'on', 'once', 'pid', 'stderr', 'stdout'];
 const PYTHON_IMPORTS = [
-  ...['collections', 'json', 'math', 'os', 'pathlib', 'random', 'sys', 'threading', 'time', 'typing'],
-  ...['jsonschema', 'jf_sim'],
+  ...['collections', 'json', 'math', 'os', 'pathlib', 'random', 'select', 'signal', 'sys', 'threading', 'time'],
+  ...['typing', 'jsonschema', 'jf_sim'],
 ];
+const inWorker = ['sim/jf_sim/worker.py'];
+const OS_MEMBERS = {
+  path: null,
+  ...Object.fromEntries(
+    ['_exit', 'close', 'closerange', 'dup', 'dup2', 'fdopen', 'pipe', 'read', 'write'].map((name) => [name, inWorker]),
+  ),
+  ...{ fork: inWorker, getpgrp: inWorker, getpid: inWorker, killpg: inWorker, setpgid: inWorker }, // its guard
+};
 const DEPENDENCIES = ['ajv', 'jsonschema'];
 
-const NODE_WAYS_ROUND =
-  /\b(?:fetch|WebSocket|EventSource|XMLHttpRequest|require|createRequire|getBuiltinModule|eval)\b|\bnew Function\b|\bimport\s*\(|\bprocess\.(?:binding|dlopen)\b|\/dev\b/;
-const PYTHON_WAYS_ROUND =
-  /(?<!\.)\b(?:__import__|importlib|eval|exec|compile)\b|\bos\s*\.\s*(?:system|popen|posix_spawnp?|spawn\w+|exec\w+|fork\w*|openpty)\b|^\s*from\s+os\b|\/dev\b/m;
+const NODE_NAMES = new Set([
+  ...['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'require', 'createRequire', 'getBuiltinModule'],
+  ...['eval', 'Function', 'constructor', 'globalThis', 'global'],
+]);
+const DEVICE = '(?:^|/)dev(?=/|$)'; // `/dev/…`, or the part `dev` of a path that is put together
+
+/** The ways round the lists in one file of src/, and its imports. */
+function readNode(file, text) {
+  const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const imports = [];
+  const ways = [];
+  const visit = (node) => {
+    // A type is gone when the code runs; `extends X` counts as one for the parser and is not.
+    if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return;
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
+      imports.push(node.moduleSpecifier.text);
+      const all = ts.isExportDeclaration(node) ? !node.exportClause : ts.isNamespaceImport(namedOf(node) ?? node);
+      if (all && resolved(file, node.moduleSpecifier.text) === PROCESS_FILE)
+        ways.push(ts.isExportDeclaration(node) ? 'export *' : 'import *');
+    }
+    if (ts.isExternalModuleReference(node)) ways.push('require');
+    if (node.kind === ts.SyntaxKind.ImportKeyword && ts.isCallExpression(node.parent)) ways.push('import(');
+    if (ts.isPropertyAccessExpression(node) && node.expression.getText() === 'process') {
+      const name = node.name.text;
+      if (!PROCESS_MEMBERS.includes(name)) ways.push(NODE_NAMES.has(name) ? name : `process.${name}`);
+      return;
+    }
+    if (ts.isIdentifier(node)) {
+      if (NODE_NAMES.has(node.text) || node.text === 'process') ways.push(node.text);
+      if (node.text === 'runWorker' && file !== PROCESS_FILE && !startsTheWorker(node)) ways.push(node.text);
+    }
+    if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node) || ts.isRegularExpressionLiteral(node)) {
+      const device = node.text.match(DEVICE);
+      if (device) ways.push(device[0]);
+      if (ts.isElementAccessExpression(node.parent) && NODE_NAMES.has(node.text)) ways.push(node.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return { imports, ways };
+}
+
+const namedOf = (node) => node.importClause?.namedBindings;
+
+/** Whether this mention of runWorker is its plain import, or a call that starts the worker of sim/. */
+const startsTheWorker = ({ parent }) =>
+  (ts.isImportSpecifier(parent) && !parent.propertyName) ||
+  (ts.isCallExpression(parent) &&
+    parent.expression.getText() === 'runWorker' &&
+    parent.arguments[0]?.getText() === WORKER);
+
+const resolved = (file, name) => (/^\.\.?\//.test(name) ? path.posix.join(path.posix.dirname(file), name) : undefined);
+
+function isAllowed(file, name) {
+  const own = resolved(file, name);
+  if (own) return own.startsWith('src/') && (own !== PROCESS_FILE || file === BRIDGE);
+  const only = NODE_IMPORTS[name];
+  return only === null || Boolean(only?.includes(file));
+}
 
 /** Everything in the project at `root` that could reach a robot, one line each. */
 export function findLinks(root) {
   const found = [];
-  const files = (folder, ending) =>
-    existsSync(path.join(root, folder))
-      ? readdirSync(path.join(root, folder), { recursive: true })
-          .filter((name) => ending.test(name))
-          .map((name) => path.posix.join(folder, name.split(path.sep).join('/')))
-      : [];
-  const read = (file) => readFileSync(path.join(root, file), 'utf8');
-
-  for (const file of files('src', /\.[cm]?[jt]sx?$/)) {
-    const text = read(file);
-    for (const [, name] of text.matchAll(/\b(?:from|import)\s*['"]([^'"]+)['"]/g)) {
-      if (/^\.\.?\//.test(name) && path.posix.join(path.posix.dirname(file), name).startsWith('src/')) continue;
-      const only = NODE_IMPORTS[name];
-      if (only === undefined || (only && !only.includes(file))) found.push(`${file}: imports ${name}`);
-    }
-    const way = text.match(NODE_WAYS_ROUND);
-    if (way) found.push(`${file}: uses ${way[0]}`);
+  const src = path.join(root, 'src');
+  for (const name of existsSync(src) ? readdirSync(src, { recursive: true }) : []) {
+    if (!/\.[cm]?[jt]sx?$/.test(name)) continue;
+    const file = `src/${name.split(path.sep).join('/')}`;
+    const { imports, ways } = readNode(file, readFileSync(path.join(root, file), 'utf8'));
+    for (const name of imports) if (!isAllowed(file, name)) found.push(`${file}: imports ${name}`);
+    for (const way of new Set(ways)) found.push(`${file}: uses ${way}`);
   }
 
-  for (const file of files('sim', /^(?!\.venv[\\/]|tests[\\/]).*\.pyw?$/)) {
-    const text = read(file);
-    for (const [, from, list] of text.matchAll(/^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import\b|import[ \t]+([^\n#]+))/gm)) {
-      const names = from ? [from] : list.split(',').map((name) => name.trim().split(/\s/)[0]);
-      for (const name of names)
-        if (!PYTHON_IMPORTS.includes(name.split('.')[0])) found.push(`${file}: imports ${name}`);
-    }
-    const way = text.match(PYTHON_WAYS_ROUND);
-    if (way) found.push(`${file}: uses ${way[0].trim()}`);
-  }
-
-  const { dependencies, optionalDependencies } = JSON.parse(read('package.json'));
-  for (const name of Object.keys({ ...dependencies, ...optionalDependencies }))
+  const settings = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const shipped = { ...settings.dependencies, ...settings.optionalDependencies, ...settings.peerDependencies };
+  for (const name of Object.keys(shipped))
     if (!DEPENDENCIES.includes(name)) found.push(`package.json: depends on ${name}`);
-  const list = read('sim/pyproject.toml').match(/^dependencies\s*=\s*\[([\s\S]*?)\]\s*$/m)?.[1] ?? '';
-  for (const [, name] of list.matchAll(/["']([A-Za-z0-9_.-]+)/g))
-    if (!DEPENDENCIES.includes(name)) found.push(`sim/pyproject.toml: depends on ${name}`);
-  return found;
+  const versions = (value) => (typeof value === 'string' ? [value] : Object.values(value).flatMap(versions));
+  for (const version of versions({ ...shipped, overrides: settings.overrides ?? {} }))
+    if (/[:/]/.test(version)) found.push(`package.json: depends on ${version}`); // an alias, an address or a folder
+
+  const lists = { imports: PYTHON_IMPORTS, os: OS_MEMBERS, dependencies: DEPENDENCIES, device: DEVICE };
+  const here = (file) => fileURLToPath(new URL(file, import.meta.url));
+  const python = here('../sim/.venv/bin/python');
+  if (!existsSync(python)) throw new Error('The Python packages are not installed. Run `npm run sim:install`.');
+  const half = [here('check-simulation-only.py'), path.resolve(root), JSON.stringify(lists)];
+  return [...found, ...JSON.parse(execFileSync(python, ['-I', ...half], { encoding: 'utf8' }))];
 }
 
 if (import.meta.main) {

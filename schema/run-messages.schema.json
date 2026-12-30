@@ -5,6 +5,7 @@
   "$defs": {
     "runId": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$" },
     "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "simulator": { "enum": ["stand-in"] },
     "toWorker": {
       "oneOf": [{ "$ref": "#/$defs/run" }, { "$ref": "#/$defs/stop" }]
     },
@@ -19,10 +20,11 @@
     "run": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "run", "scenario", "seed", "durationS"],
+      "required": ["type", "run", "simulator", "scenario", "seed", "durationS"],
       "properties": {
         "type": { "const": "run" },
         "run": { "$ref": "#/$defs/runId" },
+        "simulator": { "$ref": "#/$defs/simulator" },
         "scenario": { "$ref": "#/$defs/name" },
         "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
         "durationS": { "type": "number", "exclusiveMinimum": 0, "maximum": 3600 }
@@ -54,7 +56,7 @@
       "properties": {
         "type": { "const": "report" },
         "run": { "$ref": "#/$defs/runId" },
-        "simulator": { "enum": ["stand-in"] },
+        "simulator": { "$ref": "#/$defs/simulator" },
         "scenario": { "$ref": "#/$defs/name" },
         "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
         "passed": { "type": "boolean" },

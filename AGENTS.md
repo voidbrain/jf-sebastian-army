@@ -5,7 +5,7 @@ The project is **👺 J. F. Sebastian Army**: simulate the bots first, then cont
 ### Architecture
 
 - **No real robot is ever driven by this code.** Nothing here opens a link to a machine: no radio, serial port, Bluetooth, network or GPIO. `npm run check:simulation-only` holds the imports of `src/` and `sim/` and the dependencies they ship with to a short list of allowed ones. Only the owner's yes to phase 2, with its four gates built, changes this rule. <!-- project -->
-- Two parts, one bridge: `src/` is Node 24 TypeScript (the bridge; later the MCP server and the gates), `sim/` is Python (models, worlds, controllers). They meet only in `src/bridge.ts` and `sim/jf_sim/worker.py`: one Python process per run, one JSON message per line, every message checked on both sides against `schema/run-messages.schema.json`. <!-- project -->
+- Two parts, one bridge: `src/` is Node 24 TypeScript (the bridge; later the MCP server and the gates), `sim/` is Python (models, worlds, controllers). They meet only in `src/worker-process.ts` and `sim/jf_sim/worker.py`: one Python process per run, one JSON message per line, every message checked on both sides against `schema/run-messages.schema.json`. <!-- project -->
 - A simulation is a pure function of its request: the same request, seed included, gives the same report. <!-- project -->
 - Units are SI (metres, seconds, kilograms, radians), z is up; a field name ends with its unit when it is not obvious (`durationS`). <!-- project -->
 
@@ -15,7 +15,7 @@ The project is **👺 J. F. Sebastian Army**: simulate the bots first, then cont
 
 ### Adding things
 
-- **A message or a field between the two parts**: the schema first, then the types in `src/bridge.ts`, the worker, and a test in `test/bridge.test.ts` that runs the real worker. <!-- project -->
+- **A message or a field between the two parts**: the schema first, then the types in `src/worker-process.ts`, the worker, and a test across the bridge; `test/messages.test.ts` holds them together. <!-- project -->
 - **A bot**: drawn by ourselves in 🏗️ Blueprints; its model is generated from there. No file of someone else's model is copied in. <!-- project -->
 - **An import or a dependency**: `tools/check-simulation-only.mjs` names what is allowed; a new one is added there with its reason. <!-- project -->
 

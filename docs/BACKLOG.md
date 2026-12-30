@@ -3,7 +3,7 @@
 Current work ledger, reviewed 30 December 2026 against main `8271e23`, generated from [record sources](work/records) and [steps](work/tasks) by `npm run work:build`: edit those, not this file. [Areas](areas.json) · [Rules](BACKLOG-RULES.md) · [Archive](archive/README.md) · [Reading the records](#how-to-use-this-file).
 
 <!-- totals:start -->
-**Remaining effort:** 35 h agent + 1.25 h owner across 18 open steps of 5 features. Generated from the task files.
+**Remaining effort:** 35 h agent + 1 h owner across 17 open steps of 5 features. Generated from the task files.
 <!-- totals:end -->
 
 ## Work items
@@ -57,7 +57,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Status | Priority | Effort | Remaining | Depends on | Unlocks | Agent | Procedures | Decisions |
 |---|---|---|---|---|---|:---:|:---:|:---:|
-| 🔴 Open | 🔶 P2 | 🟢 Small | 0.5 h agent + 0.25 h owner | — | [F-002-T01](#f-002-t01) | 🤖 | 🧑‍🔧 | — |
+| 🟡 Implemented | 🔶 P2 | 🟢 Small | 0.5 h | — | [F-002-T01](#f-002-t01) | 🤖 | — | — |
 
 💻 **→** Next: F-001-T02 — Harness, Node 24 TypeScript, and Python in sim/, all checked in CI (Implemented; verification pending).
 
@@ -71,16 +71,16 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Effort | Step | Estimate | Actual | Remaining | Status | Depends on | Unlocks | Areas | Who | PRs |
 |---|---|---|---|---|---|---|---|---|:---:|---|
-| 🟢 Small | <a id="f-001-t02"></a>F-001-T02 — Harness, Node 24 TypeScript, and Python in sim/, all checked in CI | 2 h | 0 h | 0.25 h | Implemented; verification pending | — | — | foundation | 🤖 | [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented |
-| 🟢 Small | <a id="f-001-t03"></a>F-001-T03 — The bridge: one Python worker per run, JSON lines, one schema on both sides | 1.5 h | 0 h | 0.25 h | Implemented; verification pending | — | [F-002-T01](#f-002-t01) | foundation | 🤖 | [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented |
-| 🟢 Small | <a id="f-001-t04"></a>F-001-T04 — Owner: protect main, and switch on GitHub's two alerts | — | 0 h | 0 h agent + 0.25 h owner | Planned | — | — | foundation | [🧑‍🔧](owner/protect-main.md) | — |
-| 🟢 Small | **Total** | 3.5 h (2 of 4 steps) | 0 h (0 of 4 steps recorded) | 0.5 h agent + 0.25 h owner | 1 of 4 completed | | | | | |
+| 🟢 Small | <a id="f-001-t02"></a>F-001-T02 — Harness, Node 24 TypeScript, and Python in sim/, all checked in CI | 2 h | 0 h | 0.25 h | Implemented; verification pending | — | — | foundation | 🤖 | [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired |
+| 🟢 Small | <a id="f-001-t03"></a>F-001-T03 — The bridge: one Python worker per run, JSON lines, one schema on both sides | 1.5 h | 0 h | 0.25 h | Implemented; verification pending | — | [F-002-T01](#f-002-t01) | foundation | 🤖 | [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired |
+| 🟢 Small | **Total** | 3.5 h (2 of 4 steps) | 0 h (0 of 4 steps recorded) | 0.5 h | 2 of 4 completed | | | | | |
 
-<details><summary>Done steps (1)</summary>
+<details><summary>Done steps (2)</summary>
 
 | Effort | Step | Estimate | Actual | Status | PRs |
 |---|---|---|---|---|---|
 | — | <a id="f-001-t01"></a>F-001-T01 — Owner: yes to create the repository | — | 0 h | Completed | — |
+| — | <a id="f-001-t04"></a>F-001-T04 — Owner: protect main, and switch on GitHub's two alerts | — | 0 h | Completed | — |
 
 </details>
 
@@ -91,7 +91,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Field | Value |
 |---|---|
-| PR / evidence | Steps: F-001-T01: evidence: 1 entry, newest 2026-12-30 The owner in chat: "create jf". The public repository exists since that day. · F-001-T02: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test · F-001-T03: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. — |
+| PR / evidence | Steps: F-001-T01: evidence: 1 entry, newest 2026-12-30 The owner in chat: "create jf". The public repository exists since that day. · F-001-T02: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code · F-001-T03: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code · F-001-T04: evidence: 1 entry, newest 2026-12-30 The owner's yes in chat: "protect and switch". Read on GitHub the same day: main requires check, administrators included; Dependabot alerts and security updates and CodeQL are on; the job protection is green on main.. — |
 | Components | — |
 | Decisions | — |
 | Opened | 2026-12-30 |
