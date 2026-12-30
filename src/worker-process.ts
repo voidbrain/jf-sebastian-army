@@ -16,6 +16,7 @@ const DRAIN_MAX_MS = 2000;
 
 export interface RunRequest {
   run: string;
+  bot: string;
   simulator: 'stand-in';
   scenario: string;
   /** The same seed gives the same report. */
@@ -32,6 +33,8 @@ export interface Progress {
 export interface Report {
   type: 'report';
   run: string;
+  /** The bot that ran. */
+  bot: string;
   simulator: 'stand-in';
   scenario: string;
   seed: number;
@@ -63,7 +66,7 @@ interface Limits {
 const LIMITS: Limits = { timeMs: 60_000, graceMs: 2_000, messageBytes: 64 * 1024, outputBytes: 4 * 1024 * 1024 };
 
 /** What an answer repeats of its request. */
-const ASKED = ['run', 'simulator', 'scenario', 'seed'] as const;
+const ASKED = ['run', 'bot', 'simulator', 'scenario', 'seed'] as const;
 
 /** What went wrong: a limit (time, or the size of one message or of all of them), a wrong message, a failure the simulation reported, or its process. */
 export type BridgeErrorCode = 'request' | 'time' | 'size' | 'message' | 'simulation' | 'process';

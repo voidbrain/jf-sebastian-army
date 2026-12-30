@@ -20,10 +20,11 @@
     "run": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "run", "simulator", "scenario", "seed", "durationS"],
+      "required": ["type", "run", "bot", "simulator", "scenario", "seed", "durationS"],
       "properties": {
         "type": { "const": "run" },
         "run": { "$ref": "#/$defs/runId" },
+        "bot": { "$ref": "#/$defs/name" },
         "simulator": { "$ref": "#/$defs/simulator" },
         "scenario": { "$ref": "#/$defs/name" },
         "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
@@ -52,10 +53,11 @@
     "report": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "run", "simulator", "scenario", "seed", "passed", "measures"],
+      "required": ["type", "run", "bot", "simulator", "scenario", "seed", "passed", "measures"],
       "properties": {
         "type": { "const": "report" },
         "run": { "$ref": "#/$defs/runId" },
+        "bot": { "$ref": "#/$defs/name" },
         "simulator": { "$ref": "#/$defs/simulator" },
         "scenario": { "$ref": "#/$defs/name" },
         "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
