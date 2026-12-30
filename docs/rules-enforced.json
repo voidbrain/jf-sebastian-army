@@ -54,11 +54,6 @@
       "by": "text",
       "why": "it says where the code is"
     },
-    "3479c3cf": {
-      "rule": "`sim/jf_sim/stand_in.py` is not physics. It goes when the first MuJoCo run exist",
-      "by": "judgement",
-      "who": "the reviewer of the pull request that brings MuJoCo"
-    },
     "a5525b80": {
       "rule": "The tuned values a blueprint cannot know (motor curves, friction, sensor noise) ",
       "by": "text",
@@ -140,12 +135,6 @@
       "proof": "test/bridge.test.ts",
       "note": "That src/ starts a process only in the bridge is held by check:simulation-only"
     },
-    "a7f34b37": {
-      "rule": "The catalogue says what each result is worth: a scenario without physics has `ph",
-      "by": "judgement",
-      "who": "the independent reviewer of the pull request",
-      "note": "test/mcp.test.ts holds today's values, so a change of one shows in the diff"
-    },
     "c239323a": {
       "rule": "A report is a file named by the SHA-256 of its bytes. It holds no time and no ru",
       "by": "check",
@@ -182,6 +171,36 @@
       "by": "check",
       "check": "test/mcp.test.ts",
       "proof": "test/mcp.test.ts"
+    },
+    "54cf7fb0": {
+      "rule": "`sim/jf_sim/stand_in.py` is not physics. It goes when a scenario can pass or fai",
+      "by": "judgement",
+      "who": "the reviewer of the pull request that brings F-003-T03"
+    },
+    "04f8af92": {
+      "rule": "MuJoCo (`mujoco-core`, with NumPy, which it needs) lives in `sim/.venv` alone, p",
+      "by": "check",
+      "check": "check:simulation-only",
+      "proof": "test/simulation-only.test.ts"
+    },
+    "cc48a74b": {
+      "rule": "Limits of a joint belong inside the model (`mjcf.py`): worked out in Python befo",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request",
+      "note": "The limits are tested in sim/tests/test_physics.py, which CI runs; check:rules cannot count a Python test yet (project-harness F-173-T37)"
+    },
+    "df4d35c8": {
+      "rule": "The same request gives the same report on the same computer. Another processor m",
+      "by": "check",
+      "check": "test/mcp.test.ts",
+      "proof": "test/mcp.test.ts",
+      "note": "That the same request gives the same hash; the other processor is a remark"
+    },
+    "e2e4c1a4": {
+      "rule": "The catalogue says what each result is worth: a scenario without physics has `ph",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request",
+      "note": "test/mcp.test.ts holds today's values, so a change of one shows in the diff"
     }
   },
   "procedures": {

@@ -5,7 +5,7 @@
   "$defs": {
     "runId": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,64}(?!\\n)$" },
     "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}(?!\\n)$" },
-    "simulator": { "enum": ["stand-in"] },
+    "simulator": { "enum": ["stand-in", "mujoco"] },
     "toWorker": {
       "oneOf": [{ "$ref": "#/$defs/run" }, { "$ref": "#/$defs/stop" }]
     },

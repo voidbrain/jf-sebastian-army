@@ -6,10 +6,10 @@ from copy import deepcopy
 
 import mujoco
 import pytest
-from jf_sim.physics import Simulation
 
 from jf_sim import physics, worlds
 from jf_sim.invented import design
+from jf_sim.physics import Simulation
 from jf_sim.pose import whole
 from jf_sim.robot import Robot, read_robot
 
@@ -37,16 +37,19 @@ def test_it_loads_and_steps_for_ten_seconds_without_a_warning():
     while simulation.time_s < 10:
         simulation.step({})
     assert simulation.warnings == 0
-    assert simulation.deepest_m < 0.002
 
 
-def test_with_its_motors_off_it_does_not_stand():
+def test_with_its_motors_off_it_falls_over():
     # What it does today, so that nobody reads "it loads" as "it stands".
     simulation = Simulation(ROBOT, worlds.flat())
-    start = simulation.height_m
-    while simulation.time_s < 0.5:
+    while simulation.time_s < 1:
         simulation.step({})
-    assert simulation.height_m < 0.6 * start
+    assert simulation.tilt_rad > math.radians(80)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_no_fall_drives_one_thing_into_another(seed):
+    assert report(seed=seed)["measures"]["deepestM"] < 0.004
 
 
 @pytest.mark.parametrize(

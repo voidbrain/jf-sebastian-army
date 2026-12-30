@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "reviewed": "2026-12-30T07:45:44.999Z",
+  "inputs": {
+    "docs/agents/areas.md": "7dcc44ee4a86aae97335888e12f01b04b39bbed37d251e7e27431971d9e58cbc"
+  },
+  "measurements": {
+    "samples": 0,
+    "latestAt": null,
+    "operations": {
+      "adoption": {
+        "samples": 0,
+        "durationMs": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "conflicts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "unnecessaryPrompts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "repeatedContextLoads": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        }
+      },
+      "reconciliation": {
+        "samples": 0,
+        "durationMs": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "conflicts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "unnecessaryPrompts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "repeatedContextLoads": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        }
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "kind": "none",
+      "disposition": "no-change",
+      "target": "F-002",
+      "evidence": "Project lines of the area notes on MuJoCo, the limits of a joint, repeating a run and what a pass means; each has its answer in docs/rules-enforced.json. The shared rules are unchanged."
+    }
+  ]
+}

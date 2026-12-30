@@ -11,13 +11,26 @@ import tomllib
 from pathlib import Path
 
 ROOT, LISTS = Path(sys.argv[1]), json.loads(sys.argv[2])
-NAMES = {"__import__", "__builtins__", "__loader__", "importlib", "eval", "exec", "compile"}
+NAMES = {
+    "__import__",
+    "__builtins__",
+    "__loader__",
+    "importlib",
+    "eval",
+    "exec",
+    "compile",
+}
 # One module reached through another, or through the interpreter's own tables.
 INSIDE = {
     "os",
     "sys",
     "builtins",
     "importlib",
+    *("ctypes", "ctypeslib", "subprocess", "socket", "multiprocessing"),
+    *(
+        "mj_loadPluginLibrary",
+        "mj_loadAllPluginLibraries",
+    ),  # MuJoCo loads any program as a plugin
     "__builtins__",
     "__globals__",
     "__subclasses__",
@@ -36,9 +49,14 @@ def is_private(name):
     return name.startswith("_") and not name.startswith("__")
 
 
-def is_allowed(module):
-    """A module on the list, or a part of one."""
-    return any(module == name or module.startswith(name + ".") for name in LISTS["imports"])
+def is_allowed(file, module):
+    """A module on the list, or a part of one that is not there alone."""
+    if module in LISTS["alone"]:
+        only = LISTS["alone"][module]
+        return only is None or file in only
+    return any(
+        module == name or module.startswith(name + ".") for name in LISTS["imports"]
+    )
 
 
 def is_module_of_another(node):
@@ -57,7 +75,9 @@ def root_of(node):
 def look(file, tree):
     """Yield every finding of one file."""
     remarks = docstrings(tree)
-    members = {name for name, only in LISTS["os"].items() if only is None or file in only}
+    members = {
+        name for name, only in LISTS["os"].items() if only is None or file in only
+    }
     names = {"os": {"os"}, "sys": {"sys"}}
     modules, bases = set(), set()
     for node in ast.walk(tree):
@@ -73,31 +93,46 @@ def look(file, tree):
         match node:
             case ast.Import():
                 for name in node.names:
-                    if not is_allowed(name.name):
+                    if not is_allowed(file, name.name):
                         yield f"imports {name.name}"
             case ast.ImportFrom(level=0):
-                if not is_allowed(node.module):
+                if not is_allowed(file, node.module):
                     yield f"imports {node.module}"
-                elif node.module == "os" and any(name.name not in members for name in node.names):
+                elif node.module == "os" and any(
+                    name.name not in members for name in node.names
+                ):
                     yield "uses from os"
                 for name in node.names:
-                    private = is_private(name.name) and not node.module.startswith("jf_sim")
-                    if private or name.name in INSIDE or (node.module, name.name) == ("sys", "modules"):
+                    private = is_private(name.name) and not node.module.startswith(
+                        "jf_sim"
+                    )
+                    if (
+                        private
+                        or name.name in INSIDE
+                        or (node.module, name.name) == ("sys", "modules")
+                    ):
                         yield f"uses .{name.name}"
             case ast.Attribute(value=ast.Name(id=base)) if base in names["os"]:
                 if node.attr not in members:
                     yield f"uses os.{node.attr}"
-            case ast.Attribute(value=ast.Name(id=base), attr="modules") if base in names["sys"]:
+            case ast.Attribute(value=ast.Name(id=base), attr="modules") if (
+                base in names["sys"]
+            ):
                 yield "uses .modules"
             case ast.Attribute() if node.attr in INSIDE or (
-                is_private(node.attr) and (root_of(node) in modules or is_module_of_another(node))
+                is_private(node.attr)
+                and (root_of(node) in modules or is_module_of_another(node))
             ):
                 yield f"uses .{node.attr}"
             case ast.Name() if node.id in NAMES:
                 yield f"uses {node.id}"
-            case ast.Name() if id(node) not in bases and node.id in names["os"] | names["sys"]:
+            case ast.Name() if (
+                id(node) not in bases and node.id in names["os"] | names["sys"]
+            ):
                 yield f"uses {'os' if node.id in names['os'] else 'sys'}"
-            case ast.Constant(value=str() | bytes() as value) if id(node) not in remarks:
+            case ast.Constant(value=str() | bytes() as value) if (
+                id(node) not in remarks
+            ):
                 text = value if isinstance(value, str) else value.decode("latin-1")
                 if found := re.search(LISTS["device"], text):
                     yield f"uses {found[0]}"
@@ -111,7 +146,10 @@ def packages():
         if name.endswith("dependencies"):
             yield f"depends on dynamic {name}"
     extras = project.get("optional-dependencies", {}).values()
-    for needed in [*project.get("dependencies", []), *(name for extra in extras for name in extra)]:
+    for needed in [
+        *project.get("dependencies", []),
+        *(name for extra in extras for name in extra),
+    ]:
         name = re.match(r"[\w.-]+", needed)[0]
         if "@" in needed or name not in LISTS["dependencies"]:
             yield f"depends on {needed if '@' in needed else name}"
@@ -123,7 +161,9 @@ def main():
     found = []
     for path in sorted((ROOT / "sim").rglob("*.py*")):
         file = path.relative_to(ROOT).as_posix()
-        if path.suffix not in (".py", ".pyw") or file.startswith(("sim/.venv/", "sim/tests/")):
+        if path.suffix not in (".py", ".pyw") or file.startswith(
+            ("sim/.venv/", "sim/tests/")
+        ):
             continue
         try:
             tree = ast.parse(path.read_text("utf-8"))

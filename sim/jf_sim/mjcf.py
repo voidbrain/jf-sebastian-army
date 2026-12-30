@@ -1,4 +1,4 @@
-"""The model MuJoCo reads, written from a robot and a world. Only text: nothing here needs MuJoCo.
+"""The model MuJoCo reads, written from a robot and a world. Only text: physics.py loads it.
 
 Each part has its frame at the joint that carries it, turned as drawn. Its mass and inertia are those of the
 design, never those of its shape.
@@ -6,10 +6,13 @@ design, never those of its shape.
 
 from xml.etree.ElementTree import Element, SubElement, indent, tostring
 
+from .motors import tuned
 from .robot import Box, Joint, Part, Robot, Vector
 from .worlds import World
 
 STEP_S = 0.002
+# How a contact or a stop pushes back: within two steps, the least MuJoCo can hold, and without a bounce.
+HARD = f"{2 * STEP_S} 1"
 ROBOT, GROUND = "1", "2"
 
 
@@ -21,7 +24,7 @@ def write_model(robot: Robot, world: World) -> str:
     place = SubElement(root, "worldbody")
     shade = _numbers([world.light] * 3)
     SubElement(place, "light", pos="0 0 3", dir="0 0 -1", directional="true", diffuse=shade)
-    ground = {"friction": _numbers([world.friction, 0.005, 0.0001]), "contype": GROUND, "conaffinity": ROBOT}
+    ground = {"contype": GROUND, "conaffinity": ROBOT, **_touch(world.friction)}
     SubElement(place, "geom", name="floor", type="plane", size="0 0 1", **ground)
     for block in world.blocks:
         box = Box(block.size_m, block.tilt_rad)
@@ -29,9 +32,12 @@ def write_model(robot: Robot, world: World) -> str:
     _part(place, robot, robot.root, None, (0, 0, 0), world.friction)
     motors = SubElement(root, "actuator")
     for joint in robot.joints:
-        # The torque that speed leaves is worked out before each step, in motors.py.
-        reach = _numbers([-joint.torque_nm, joint.torque_nm])
-        SubElement(motors, "motor", name=joint.id, joint=joint.id, ctrlrange=reach, forcerange=reach)
+        # Its torque falls with its speed inside the model: worked out before each step, it would come too
+        # late for a leg of a few grams, which reaches its speed within one.
+        most = joint.torque_nm
+        curve = {"gainprm": _numbers([most]), "biasprm": _numbers([0, 0, -most / joint.speed_rad_s])}
+        limits = {"ctrlrange": "-1 1", "forcerange": _numbers([-most, most])}
+        SubElement(motors, "general", name=joint.id, joint=joint.id, biastype="affine", **curve, **limits)
     _sensors(SubElement(root, "sensor"), robot)
     indent(root)
     return tostring(root, encoding="unicode") + "\n"
@@ -43,15 +49,18 @@ def _part(
     here = joint.position_m if joint else origin
     body = SubElement(into, "body", name=part.id, pos=_numbers(_minus(here, origin)))
     if joint:
-        limits = {"range": _numbers(joint.angle_rad)} if joint.angle_rad else {"limited": "false"}
-        SubElement(body, "joint", name=joint.id, type="hinge", axis=_numbers(joint.axis), **limits)
+        stop = {"solreflimit": HARD, "solimplimit": "0.95 0.99 0.001"}
+        limits = {"range": _numbers(joint.angle_rad), **stop} if joint.angle_rad else {"limited": "false"}
+        rotor = _numbers([tuned(joint).rotor_kg_m2])
+        axis = _numbers(joint.axis)
+        SubElement(body, "joint", name=joint.id, type="hinge", axis=axis, armature=rotor, **limits)
     else:
         SubElement(body, "freejoint", name="free")
     centre = _numbers(_minus(part.centre_m, here))
     inertia = _numbers(part.inertia_kg_m2)
     SubElement(body, "inertial", pos=centre, mass=_numbers([part.mass_kg]), fullinertia=inertia)
     # Parts meet the ground and each other; MuJoCo leaves out a part and the one that carries it.
-    touch = {"contype": ROBOT, "conaffinity": "3", "friction": _numbers([friction, 0.005, 0.0001])}
+    touch = {"contype": ROBOT, "conaffinity": "3", **_touch(friction)}
     SubElement(body, "geom", name=part.id, pos=centre, **_shape(part.shape), **touch)
     for sensor in robot.sensors:
         if sensor.part == part.id:
@@ -78,6 +87,11 @@ def _sensors(into: Element, robot: Robot) -> None:
     for joint in robot.joints:
         SubElement(into, "jointpos", name=f"{joint.id}-angle", joint=joint.id)
         SubElement(into, "jointvel", name=f"{joint.id}-speed", joint=joint.id)
+
+
+def _touch(friction: float) -> dict[str, str]:
+    """Hard, as plastic on a floor is: by default MuJoCo lets a fallen body sink in by 8 mm."""
+    return {"solref": HARD, "friction": _numbers([friction, 0.005, 0.0001])}
 
 
 def _shape(shape) -> dict[str, str]:

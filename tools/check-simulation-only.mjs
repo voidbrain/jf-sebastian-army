@@ -42,8 +42,12 @@ const PYTHON_IMPORTS = [
     'time',
   ],
   ...['typing', 'jsonschema', 'jf_sim'],
-  'xml.etree.ElementTree', // alone: other parts of xml open addresses
 ];
+// Without their parts, or those they are a part of. A list after a name: only these files.
+const PYTHON_ALONE = {
+  mujoco: ['sim/jf_sim/physics.py'], // physics; its viewer and its plugins start programs
+  'xml.etree.ElementTree': null, // other parts of xml open addresses
+};
 const inWorker = ['sim/jf_sim/worker.py'];
 const OS_MEMBERS = {
   path: null,
@@ -52,7 +56,7 @@ const OS_MEMBERS = {
   ),
   ...{ fork: inWorker, getpgrp: inWorker, getpid: inWorker, killpg: inWorker, setpgid: inWorker }, // its guard
 };
-const DEPENDENCIES = ['ajv', 'jsonschema'];
+const DEPENDENCIES = ['ajv', 'jsonschema', 'mujoco-core', 'numpy']; // numpy: MuJoCo needs it, our code does not
 
 // What the language and Node give every file, refused as a value; the same word as the name of a field is honest.
 const NODE_GLOBALS = new Set([
@@ -142,7 +146,13 @@ export function findLinks(root) {
   for (const version of versions({ ...shipped, overrides: settings.overrides ?? {} }))
     if (/[:/]/.test(version)) found.push(`package.json: depends on ${version}`); // an alias, an address or a folder
 
-  const lists = { imports: PYTHON_IMPORTS, os: OS_MEMBERS, dependencies: DEPENDENCIES, device: DEVICE };
+  const lists = {
+    imports: PYTHON_IMPORTS,
+    alone: PYTHON_ALONE,
+    os: OS_MEMBERS,
+    dependencies: DEPENDENCIES,
+    device: DEVICE,
+  };
   const here = (file) => fileURLToPath(new URL(file, import.meta.url));
   const python = here('../sim/.venv/bin/python');
   if (!existsSync(python)) throw new Error('The Python packages are not installed. Run `npm run sim:install`.');
