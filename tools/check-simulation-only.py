@@ -17,6 +17,7 @@ INSIDE = {
     "os",
     "sys",
     "builtins",
+    "importlib",
     "__builtins__",
     "__globals__",
     "__subclasses__",

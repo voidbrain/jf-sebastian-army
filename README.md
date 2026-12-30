@@ -28,10 +28,14 @@ npm run test:sim
 
 `npm run simulate` runs a stand-in: a few lines of arithmetic that prove the bridge works. Its report says `"simulator": "stand-in"` and proves nothing about a robot. MuJoCo takes its place with the first robot model.
 
+## Tools for an agent
+
+`node src/mcp.ts <folder for the reports>` is an MCP server over standard input and output, with four tools: `list_bots`, `list_scenarios`, `run_scenario` and `run_report`. They only simulate: a request for a real robot is refused. Today the one scenario that runs is the stand-in, and its reports say `"physics": false`: no robot model has been simulated yet.
+
 ## Where things are
 
 ```
-src/        Node 24 TypeScript: the bridge today, the MCP server and the gates later
+src/        Node 24 TypeScript: the bridge and the MCP server today, the gates later
 sim/        Python: the worker and the simulations (uv, Ruff, pytest)
 schema/     the messages between the two, checked on both sides, and the form of a robot's design
 test/       Node tests, among them the ones across the bridge

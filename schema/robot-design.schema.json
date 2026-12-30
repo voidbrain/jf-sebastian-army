@@ -31,7 +31,7 @@
         "massKg": { "$ref": "#/$defs/positive" },
         "centreM": { "$ref": "#/$defs/vector" },
         "inertiaKgM2": {
-          "description": "About the centre of mass, as entries of the matrix: xx, yy, zz, xy, xz, yz",
+          "description": "About the centre of mass, as entries of the matrix: xx, yy, zz, xy, xz, yz. Write at least 6 significant digits: fewer can make a flat part impossible",
           "type": "array",
           "minItems": 6,
           "maxItems": 6,

@@ -109,13 +109,6 @@
       "check": "tools/check-simulation-only.mjs",
       "proof": "test/simulation-only.test.ts"
     },
-    "a1d22d1f": {
-      "rule": "Two parts, one bridge: `src/` is Node 24 TypeScript (the bridge; later the MCP s",
-      "by": "check",
-      "check": "test/bridge.test.ts",
-      "proof": "test/bridge.test.ts",
-      "note": "That src/ starts a process only in the bridge is held by check:simulation-only"
-    },
     "928d7075": {
       "rule": "**A message or a field between the two parts**: the schema first, then the types",
       "by": "check",
@@ -145,6 +138,38 @@
       "rule": "`sim/jf_sim/invented.py` is a robot of guessed sizes to work with until Blueprin",
       "by": "judgement",
       "who": "the independent reviewer of the pull request"
+    },
+    "c6189cfa": {
+      "rule": "Two parts, one bridge: `src/` is Node 24 TypeScript (the bridge, the MCP server;",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts",
+      "note": "That src/ starts a process only in the bridge is held by check:simulation-only"
+    },
+    "e4bcb5e6": {
+      "rule": "Code: `src/mcp.ts` (JSON-RPC over standard input and output), `src/catalogue.ts`",
+      "by": "check",
+      "check": "test/mcp.test.ts",
+      "proof": "test/mcp.test.ts",
+      "note": "Every line of standard output is read as JSON there"
+    },
+    "a7f34b37": {
+      "rule": "The catalogue says what each result is worth: a scenario without physics has `ph",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request",
+      "note": "test/mcp.test.ts holds today's values, so a change of one shows in the diff"
+    },
+    "c239323a": {
+      "rule": "A report is a file named by the SHA-256 of its bytes. It holds no time and no ru",
+      "by": "check",
+      "check": "test/mcp.test.ts",
+      "proof": "test/mcp.test.ts"
+    },
+    "3fb6370f": {
+      "rule": "The SDK of MCP is for the tests only: they talk to the server through its client",
+      "by": "check",
+      "check": "check:simulation-only",
+      "proof": "test/simulation-only.test.ts"
     }
   },
   "procedures": {
