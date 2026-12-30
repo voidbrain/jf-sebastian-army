@@ -6,7 +6,7 @@ const stop = new AbortController();
 process.once('SIGINT', () => stop.abort());
 
 const result = await runSimulation(
-  { run: randomUUID(), scenario: 'stand-in', seed: 1, durationS: 30 },
+  { run: randomUUID(), simulator: 'stand-in', scenario: 'stand-in', seed: 1, durationS: 30 },
   { signal: stop.signal },
 );
 console.log(JSON.stringify(result, null, 2));

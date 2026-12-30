@@ -1,8 +1,11 @@
 """The worker on its own; test/bridge.test.ts runs it from Node."""
 
 import json
+import os
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -10,7 +13,14 @@ import pytest
 from jf_sim.stand_in import simulate
 
 SIM = Path(__file__).parents[1]
-REQUEST = {"type": "run", "run": "run-1", "scenario": "stand-in", "seed": 7, "durationS": 1}
+REQUEST = {
+    "type": "run",
+    "run": "run-1",
+    "simulator": "stand-in",
+    "scenario": "stand-in",
+    "seed": 7,
+    "durationS": 1,
+}
 
 
 def work(lines: str, simulation: str | None = None) -> tuple[int, list[dict], str]:
@@ -38,7 +48,8 @@ def test_a_simulation_that_does_not_listen_ends_after_the_grace_time():
         "    time.sleep(25)\n"
         "    yield from ()\n"
     )
-    assert work(json.dumps(REQUEST) + "\n", deaf)[:2] == (1, [])
+    # Killed by the guard; before it, the worker ended itself with the code 1.
+    assert work(json.dumps(REQUEST) + "\n", deaf)[:2] == (-signal.SIGKILL, [])
 
 
 @pytest.mark.parametrize(
@@ -91,3 +102,45 @@ def test_a_simulation_that_blew_up_is_a_failure(value):
 
 def test_the_stand_in_stops_without_a_report():
     assert list(simulate({**REQUEST, "durationS": 3600}, lambda: True)) == []
+
+
+def ends(pid: int) -> bool:
+    """Whether the process is gone within ten seconds."""
+    for _ in range(100):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        time.sleep(0.1)
+    os.kill(pid, signal.SIGKILL)
+    return False
+
+
+# Node was killed: the input ends, and nobody is left to kill what does not listen.
+
+
+def test_a_simulation_that_holds_the_interpreter_ends_after_the_grace_time():
+    # sum() gives no other thread of this process a turn before it is done.
+    simulation = "worker.GRACE_S = 0.2\ndef simulate(request, stopping):\n    yield sum(range(10**12))\n"
+    assert work(json.dumps(REQUEST) + "\n", simulation)[1] == []
+
+
+@pytest.mark.parametrize("then", ["    while not stopping(): pass\n", "    time.sleep(25)\n"])
+def test_what_a_simulation_started_ends_with_it(then):
+    simulation = (
+        "import subprocess, sys, time\n"
+        "worker.GRACE_S = 0.2\n"
+        "def simulate(request, stopping):\n"
+        "    null = subprocess.DEVNULL\n"
+        "    print(subprocess.Popen(['sleep', '60'], stdin=null, stdout=null, stderr=null).pid)\n"
+        "    sys.stdout.flush()\n"
+        f"{then}"
+        "    yield from ()\n"
+    )
+    _, _, stderr = work(json.dumps(REQUEST) + "\n", simulation)
+    assert ends(int(stderr.split()[0]))
+
+
+def test_a_simulation_that_crashes_is_not_a_success():
+    simulation = "import os\ndef simulate(request, stopping):\n    yield os.abort()\n"
+    assert work(json.dumps(REQUEST) + "\n", simulation)[0] != 0

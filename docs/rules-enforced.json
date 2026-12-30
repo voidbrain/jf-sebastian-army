@@ -19,12 +19,6 @@
       "by": "judgement",
       "who": "the independent reviewer of the pull request"
     },
-    "4c9dc949": {
-      "rule": "**A message or a field between the two parts**: the schema first, then the types",
-      "by": "check",
-      "check": "test/bridge.test.ts",
-      "proof": "test/bridge.test.ts"
-    },
     "5568f225": {
       "rule": "**A bot**: drawn by ourselves in 🏗️ Blueprints; its model is generated from the",
       "by": "judgement",
@@ -48,11 +42,6 @@
       "by": "check",
       "check": "test/bridge.test.ts",
       "proof": "test/bridge.test.ts"
-    },
-    "cc7524a1": {
-      "rule": "Code: `src/bridge.ts`, `sim/jf_sim/worker.py`, `schema/run-messages.schema.json`",
-      "by": "text",
-      "why": "it says where the code is"
     },
     "889eaa84": {
       "rule": "The worker gets no environment of the parent except `PATH`: a key or token in No",
@@ -97,31 +86,54 @@
       "check": "check:simulation-only",
       "proof": "test/simulation-only.test.ts"
     },
-    "aace00c5": {
-      "rule": "Two parts, one bridge: `src/` is Node 24 TypeScript (the bridge; later the MCP s",
-      "by": "check",
-      "check": "test/bridge.test.ts",
-      "proof": "test/bridge.test.ts",
-      "note": "That src/ starts a process only in the bridge is held by check:simulation-only"
-    },
-    "057c3442": {
-      "rule": "`runSimulation` starts one Python process, sends one request, and settles only a",
-      "by": "check",
-      "check": "test/bridge.test.ts",
-      "proof": "test/bridge.test.ts"
-    },
     "3c9fe3d9": {
       "rule": "A run has a limit on time, on the size of one message and on the size of all mes",
       "by": "check",
       "check": "test/bridge.test.ts",
       "proof": "test/bridge.test.ts"
     },
-    "02fa02f1": {
+    "828629fb": {
+      "rule": "Code: `src/bridge.ts` (the way in), `src/worker-process.ts` (one process), `sim/",
+      "by": "text",
+      "why": "it says where the code is"
+    },
+    "5351ada1": {
+      "rule": "`runSimulation` starts one Python process, sends one request, and settles only a",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "659029f6": {
       "rule": "A stop is a message first; a worker that does not end within the grace time is k",
       "by": "check",
       "check": "test/bridge.test.ts",
       "proof": "test/bridge.test.ts",
       "note": "The end of the input is tested in sim/tests/test_worker.py, which CI runs too"
+    },
+    "fcd35c1f": {
+      "rule": "An answer repeats the run, simulator, scenario and seed of its request; any othe",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "e295bcf7": {
+      "rule": "`runWorker` can start any Python, so only the bridge calls it, with its one work",
+      "by": "check",
+      "check": "tools/check-simulation-only.mjs",
+      "proof": "test/simulation-only.test.ts"
+    },
+    "a1d22d1f": {
+      "rule": "Two parts, one bridge: `src/` is Node 24 TypeScript (the bridge; later the MCP s",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts",
+      "note": "That src/ starts a process only in the bridge is held by check:simulation-only"
+    },
+    "928d7075": {
+      "rule": "**A message or a field between the two parts**: the schema first, then the types",
+      "by": "check",
+      "check": "test/messages.test.ts",
+      "proof": "test/messages.test.ts"
     }
   },
   "procedures": {

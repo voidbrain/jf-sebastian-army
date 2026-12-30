@@ -9,7 +9,7 @@ import { findLinks } from '../tools/check-simulation-only.mjs';
 function linksOf(file: string, text: string): string[] {
   const root = mkdtempSync(path.join(tmpdir(), 'jf-simulation-only-'));
   try {
-    const files = { 'package.json': '{}', 'sim/pyproject.toml': 'dependencies = []\n', [file]: text };
+    const files = { 'package.json': '{}', 'sim/pyproject.toml': '[project]\ndependencies = []\n', [file]: text };
     for (const [name, content] of Object.entries(files)) {
       mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
       writeFileSync(path.join(root, name), content);
@@ -40,7 +40,7 @@ const links: [string, string, string][] = [
   ['src/a.ts', "require('net');", 'uses require'],
   ['src/a.ts', 'createRequire(import.meta.url);', 'uses createRequire'],
   ['src/a.ts', "eval('1');", 'uses eval'],
-  ['src/a.ts', "new Function('1');", 'uses new Function'],
+  ['src/a.ts', "new Function('1');", 'uses Function'],
   ['src/a.ts', "process.binding('tcp_wrap');", 'uses process.binding'],
   ['src/a.ts', "process.dlopen(module, 'radio.node');", 'uses process.dlopen'],
   ['sim/jf_sim/a.py', 'import serial', 'imports serial'],
@@ -57,9 +57,83 @@ const links: [string, string, string][] = [
   ['sim/drive.py', 'import serial', 'imports serial'],
   ['package.json', '{"dependencies": {"serialport": "1.0.0"}}', 'depends on serialport'],
   ['package.json', '{"optionalDependencies": {"serialport": "1.0.0"}}', 'depends on serialport'],
-  ['sim/pyproject.toml', 'dependencies = ["jsonschema[format]==4.26.0", "pyserial==3.5"]\n', 'depends on pyserial'],
+  [
+    'sim/pyproject.toml',
+    '[project]\ndependencies = ["jsonschema[format]==4.26.0", "pyserial==3.5"]\n',
+    'depends on pyserial',
+  ],
 ];
+links.push(
+  ['src/a.ts', "import { runWorker } from './worker-process.ts';", 'imports ./worker-process.ts'],
+  ['src/bridge.ts', "export * from './worker-process.ts';", 'uses export *'],
+  ['src/bridge.ts', "export { runWorker as run } from './worker-process.ts';", 'uses runWorker'],
+  [
+    'src/bridge.ts',
+    "import { runWorker } from './worker-process.ts';\nexport const run = (args) => runWorker(args);",
+    'uses runWorker',
+  ],
+  [
+    'src/bridge.ts',
+    "import { runWorker } from './worker-process.ts';\nrunWorker(['-c', 'import socket'], request);",
+    'uses runWorker',
+  ],
+  ['src/bridge.ts', "import { spawn } from 'node:child_process';", 'imports node:child_process'],
+  ['src/a.ts', "Function('1')();", 'uses Function'],
+  ['src/a.ts', "globalThis['fet' + 'ch']('http://robot.example');", 'uses globalThis'],
+  ['src/a.ts', "(() => {}).constructor('1')();", 'uses constructor'],
+  ['src/a.ts', 'const { dlopen } = process;', 'uses process'],
+  ['src/a.ts', "openSync(join('/', 'dev', 'ttyUSB0'));", 'uses dev'],
+  ['sim/jf_sim/a.py', "Path('/') / 'dev' / 'ttyUSB0'", 'uses dev'],
+  ['sim/jf_sim/a.py', "Path('/', 'dev')", 'uses dev'],
+  ['sim/jf_sim/a.py', "import os as o; o.system('x')", 'uses os.system'],
+  ['sim/jf_sim/a.py', "import os\nrun = os\nrun.system('x')", 'uses os'],
+  ['sim/jf_sim/a.py', "import os\ngetattr(os, 'system')('x')", 'uses os'],
+  ['sim/jf_sim/a.py', 'import os\nos.fork()', 'uses os.fork'],
+  ['sim/jf_sim/a.py', "import pathlib\npathlib.os.system('x')", 'uses .os'],
+  ['sim/jf_sim/a.py', "import sys\nsys.modules['os'].system('x')", 'uses .modules'],
+  ['sim/jf_sim/a.py', 'import json; import socket', 'imports socket'],
+  ['sim/jf_sim/a.py', 'x = 1; import socket', 'imports socket'],
+  ['sim/jf_sim/a.py', 'if True: import socket', 'imports socket'],
+  ['sim/jf_sim/a.py', 'import (', 'is not Python this check can read'],
+  ['package.json', '{"peerDependencies": {"serialport": "1.0.0"}}', 'depends on serialport'],
+  ['package.json', '{"dependencies": {"ajv": "npm:serialport@1.0.0"}}', 'depends on npm:serialport@1.0.0'],
+  ['package.json', '{"overrides": {"ajv": {"x": "npm:serialport@1.0.0"}}}', 'depends on npm:serialport@1.0.0'],
+  ['sim/pyproject.toml', '[project]\ndependencies = ["pyserial==3.5"] # radio\n', 'depends on pyserial'],
+  ['sim/pyproject.toml', '[project.optional-dependencies]\na = ["pyserial==3.5"]\n', 'depends on pyserial'],
+  [
+    'sim/pyproject.toml',
+    '[project]\ndependencies = ["jsonschema @ git+https://x.example/y"]\n',
+    'depends on jsonschema @ git+https://x.example/y',
+  ],
+  [
+    'sim/pyproject.toml',
+    '[tool.uv.sources]\njsonschema = { path = "../x" }\n',
+    'depends on jsonschema from tool.uv.sources',
+  ],
+);
 for (const [file, text, found] of links)
   test(`${file} with "${text.replaceAll('\n', ' ')}" is refused`, () => {
     assert.deepEqual(linksOf(file, text), [`${file}: ${found}`]);
+  });
+
+const honest: [string, string][] = [
+  ['src/a.ts', '// Callers require a report; nothing goes to /dev/null.\nexport const a = 1;'],
+  ['src/a.ts', 'type F = Function;\nexport const pid = process.pid;'],
+  ['src/a.ts', "import { runSimulation } from './bridge.ts';"],
+  [
+    'src/bridge.ts',
+    "import { runWorker } from './worker-process.ts';\nexport const run = (r) => runWorker(['-m', 'jf_sim.worker'], r);",
+  ],
+  ['sim/jf_sim/a.py', 'from .stand_in import simulate'],
+  ['sim/jf_sim/a.py', 'from . import stand_in'],
+  ['sim/jf_sim/a.py', 'from os.path import join'],
+  ['sim/jf_sim/a.py', 'from os import path'],
+  ['sim/jf_sim/a.py', '# compile the model, then eval it; not to /dev/null'],
+  ['sim/jf_sim/a.py', '"""Steps.\n\nimport the model\nfrom Blueprints, never from /dev/null\n"""'],
+  ['sim/jf_sim/worker.py', 'import os\nos.fork()'],
+  ['package.json', '{"devDependencies": {"typescript": "6.0.3"}}'],
+];
+for (const [file, text] of honest)
+  test(`${file} with "${text.replaceAll('\n', ' ')}" is allowed`, () => {
+    assert.deepEqual(linksOf(file, text), []);
   });
