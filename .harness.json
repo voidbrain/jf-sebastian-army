@@ -3,7 +3,7 @@
     "path": "../project-harness",
     "repo": "https://github.com/voidbrain/project-harness"
   },
-  "version": "18.0.1",
+  "version": "18.3.0",
   "stacks": [
     "core"
   ],
@@ -96,7 +96,14 @@
     "docs/agents/work-usage-effectiveness.md": "core/docs/agents/work-usage-effectiveness.md",
     "docs/agents/work-usage-launch.md": "core/docs/agents/work-usage-launch.md",
     ".github/workflows/backlog-views.yml": "core/.github/workflows/backlog-views.yml",
-    ".github/dependabot.yml": "core/.github/dependabot.yml"
+    ".github/dependabot.yml": "core/.github/dependabot.yml",
+    "tools/due.mjs": "core/tools/due.mjs",
+    "tools/own-notes.mjs": "core/tools/own-notes.mjs",
+    "tools/landing-service.mjs": "core/tools/landing-service.mjs",
+    "tools/check-instructions.mjs": "core/tools/check-instructions.mjs",
+    "tools/instruction-pages.mjs": "core/tools/instruction-pages.mjs",
+    "tools/instruction-records.mjs": "core/tools/instruction-records.mjs",
+    "tools/behaviour-fixtures.mjs": "core/tools/behaviour-fixtures.mjs"
   },
   "forked": {},
   "freshness": {
@@ -173,7 +180,8 @@
     "docs/agents/pull-requests.md": "core/docs/agents/pull-requests.md",
     "docs/backlog/feature-plans.md": "core/docs/backlog/feature-plans.md",
     "docs/backlog/outcomes.md": "core/docs/backlog/outcomes.md",
-    "docs/backlog/ledger-header.md": "core/docs/backlog/ledger-header.md"
+    "docs/backlog/ledger-header.md": "core/docs/backlog/ledger-header.md",
+    ".github/workflows/ci.yml": "core/.github/workflows/ci.yml"
   },
   "lander": {
     "gateJobs": []

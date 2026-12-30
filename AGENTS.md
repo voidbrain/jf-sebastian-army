@@ -1,17 +1,17 @@
 ## Project conventions (J. F. Sebastian Army)
 
-The project is **👺 J. F. Sebastian Army**: simulate the bots first, then control them for real. Repository: `https://github.com/voidbrain/jf-sebastian-army`. It runs on the owner's computer; there is no hosted deployment. Phase 1 is simulation only. 🏗️ Blueprints owns the design of each bot, 𖣂 NERV the approval cards and the chat. <!-- project -->
+The project is **👺 J. F. Sebastian Army**: simulate the bots first, then control them for real. Repository: `https://github.com/voidbrain/jf-sebastian-army`. It runs on the owner's computer; nothing is hosted. Phase 1 is simulation only. 🏗️ Blueprints owns the design of each bot, 𖣂 NERV the approval cards and the chat. <!-- project -->
 
 ### Architecture
 
 - **No real robot is ever driven by this code.** Nothing here opens a link to a machine: no radio, serial port, Bluetooth, network or GPIO. `npm run check:simulation-only` holds the imports of `src/` and `sim/` and the dependencies they ship with to a short list of allowed ones. Only the owner's yes to phase 2, with its four gates built, changes this rule. <!-- project -->
 - Two parts, one bridge: `src/` is Node 24 TypeScript (the bridge, the MCP server; later the gates), `sim/` is Python (models, worlds, controllers). They meet only in `src/worker-process.ts` and `sim/jf_sim/worker.py`: one Python process per run, one JSON message per line, every message checked on both sides against `schema/run-messages.schema.json`. <!-- project -->
-- A simulation is a pure function of its request: the same request, seed included, gives the same report. <!-- project -->
-- Units are SI (metres, seconds, kilograms, radians), z is up; a field name ends with its unit when it is not obvious (`durationS`). <!-- project -->
+- A simulation is a pure function of its request, seed included. <!-- project -->
+- Units are SI (metres, seconds, kilograms, radians), z is up; a field name ends with its unit (`durationS`). <!-- project -->
 
 ### Style guide
 
-- No UI. Messages, README and reports follow the voice in [docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md). <!-- project -->
+- No UI. All texts follow the voice in [docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md). <!-- project -->
 
 ### Adding things
 
@@ -93,8 +93,8 @@ A procedure is binding when its trigger applies: read it before the task, and ag
 
 ### Known pitfalls
 
-- Python writes `NaN` and `Infinity` as if they were JSON, and Node refuses them: the worker writes with `allow_nan=False`, so a simulation that blew up is a failure and not a broken line. <!-- project -->
-- A library that prints to standard output would break the line protocol: the worker keeps the real output for messages and sends everything else to standard error. <!-- project -->
+- Python writes `NaN` and `Infinity` as JSON and Node refuses them: the worker writes with `allow_nan=False`, so a run that blew up is a failure. <!-- project -->
+- A library that prints would break the line protocol: the worker sends all but its messages to standard error. <!-- project -->
 
 ## Area notes
 
@@ -118,5 +118,6 @@ Before changing an area, read its section in [docs/agents/areas.md](docs/agents/
 - This backlog owns only this repository's work: reject foreign next actions and closure conditions; a master never waits on what derives from it (BACKLOG-RULES, "One repository, one backlog").
 - Keep a confirmed bug, a candidate fix, an unimplemented feature and a completed check distinct: a merge is not verification, a unit test is not a visual, pointer or device check, a green CI run proves only the checks it ran. Archives and audits are dated evidence, not current status.
 - Before proposing a new record or step, search the backlogs of the repositories concerned (record and task sources, or the coordinator's live index) and cite the existing ID instead of opening a duplicate; updating a named record needs no search.
+- NERV first: a decision, rule, document or plan is written in NERV, or in the one project it is about; an assistant's own notes only link to it.
 - A plan or promise given to the user (steps, a table to build, a later fix) becomes backlog records in the same change, and the reply names them. Nothing promised lives only in the conversation.
 - When a request reads two ways that change the result, name both and ask before working; when the choice is cheap to undo, state the assumption in the record and the PR and go on. Never pick silently.
