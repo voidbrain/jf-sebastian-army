@@ -1,0 +1,157 @@
+name: CI
+
+# Every pull request and every push to main. `check`: the harness checks, format, lint, types and tests of both parts,
+# Node and Python. `protection`: main takes nothing without `check` (the owner's setting on GitHub).
+# tools/ci-status.mjs reads this workflow by its name (CI); keep it.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to a PR cancels its older run; a push to main gets a group of its own and is never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the checks compare with main and with the published backlog
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      # Before any step that writes a file. An empty output (main, a train, a plan that fails) runs every step.
+      # main's copy decides, so a change to the planner cannot skip its own tests.
+      - name: Records only, or everything?
+        id: plan
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'train/')
+        continue-on-error: true
+        run: |
+          git show origin/main:tools/verification.mjs > "$RUNNER_TEMP/verification.mjs"
+          node "$RUNNER_TEMP/verification.mjs" --github-output
+
+      # main skips the heavy steps when its pull request or train passed this very tree in full.
+      - name: Did this tree already pass?
+        id: tree
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }} # reads this repository's runs; without an answer every step runs
+        # the copy main had before this merge, so a change to the tool never decides to skip its own tests
+        run: git show HEAD^1:tools/passed-tree.mjs > "$RUNNER_TEMP/passed-tree.mjs" && node "$RUNNER_TEMP/passed-tree.mjs"
+
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run deps:audit
+
+      - name: Generate CycloneDX SBOM
+        run: npm sbom --sbom-format cyclonedx > sbom.cdx.json
+      - name: Upload CycloneDX SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-sbom
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 30
+
+      # project: the Python part. uv brings the Python that sim/.python-version names, and the locked packages.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.8.15
+          enable-cache: true
+          cache-dependency-glob: sim/uv.lock
+      - run: npm run sim:install
+
+      - name: Source-owned records and explicit tasks
+        env:
+          GH_TOKEN: ${{ github.token }} # lists the open PRs, so an ID another one adds is refused
+        # Before every step that reads docs/BACKLOG.md: it writes the fresh ledger.
+        run: npm run check:work
+      - name: Which backlog views
+        id: views
+        run: echo "built=$(node -p "const w = require('./.harness.json').workItems; Boolean(w?.enabled && (w.views ?? 'built') === 'built')")" >> "$GITHUB_OUTPUT"
+      - name: Built backlog views, attached to the run
+        if: steps.views.outputs.built == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backlog-views
+          path: docs/BACKLOG.md
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Harness template, for the release check below
+        # check-harness compares this project with the template's release tags; the template is public, so no token.
+        run: |
+          repo=$(node -p "require('./.harness.json').template?.repo ?? ''")
+          if [ -n "$repo" ]; then
+            git clone --quiet "$repo" "$RUNNER_TEMP/project-harness" ||
+              echo "::warning title=Harness template::Could not clone $repo: template release check skipped."
+          fi
+
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run check:tooling
+      # project: Ruff, lint and format of sim/
+      - run: npm run lint:sim
+      # project: nothing here can reach a real robot
+      - run: npm run check:simulation-only
+
+      - name: Type check
+        if: steps.plan.outputs.records_only != 'true' && steps.tree.outputs.tree_passed != 'true'
+        run: npm run typecheck
+      - name: Node tests with coverage, across the bridge
+        if: steps.plan.outputs.records_only != 'true' && steps.tree.outputs.tree_passed != 'true'
+        run: npm run test:coverage
+      - name: Python tests
+        if: steps.plan.outputs.records_only != 'true' && steps.tree.outputs.tree_passed != 'true'
+        run: npm run test:sim
+      - name: Code coverage table
+        if: steps.plan.outputs.records_only != 'true' && steps.tree.outputs.tree_passed != 'true'
+        run: node tools/coverage-table.mjs --check --github
+
+      - name: Harness and record checks
+        env:
+          HARNESS_HOME: ${{ runner.temp }}/project-harness
+        run: |
+          npm run check:harness
+          npm run check:freshness -- --github
+          npm run check:rules
+          npm run check:private
+          npm run check:unused
+          npm run check:source-sizes
+          npm run check:rule-load
+          npm run check:backlog
+          npm run check:overlap
+          npm run check:pr-record
+          npm run check:conflict-markers
+          npm run check:archive-recap
+          npm run check:dependencies
+          npm run check:queue
+          npm run check:impact
+          npm run check:maintenance
+          node tools/check-audits.mjs --github
+          npm run check:integrations
+
+  # Its own job, so that `check` tells about the code and this one about the setting (F-001-T04).
+  protection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: main takes nothing without its check
+        run: npm run check:switches
+        env:
+          GH_TOKEN: ${{ github.token }}

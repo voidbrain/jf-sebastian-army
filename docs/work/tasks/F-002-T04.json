@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "F-002-T04",
+  "parent": "F-002",
+  "title": "Owner: look over the tuned values",
+  "goal": "The guesses are ones the owner finds believable",
+  "status": "planned",
+  "acceptance": [
+    "The owner has seen the list of estimated values and said yes or corrected them"
+  ],
+  "dependsOn": [
+    "F-002-T03"
+  ],
+  "resources": [
+    "AGENTS.md"
+  ],
+  "capabilities": [
+    "owner-review"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The owner's answer, recorded with its date"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "small",
+    "estimate": "0.25 h of the owner",
+    "basis": "From the plan of 2026-12-10.",
+    "reviewed": "2026-12-30",
+    "agentHours": 0,
+    "ownerHours": 0.25,
+    "ownerKind": "procedure"
+  },
+  "category": "owner-check",
+  "areas": [
+    "robot-models"
+  ]
+}

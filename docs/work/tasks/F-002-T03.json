@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "F-002-T03",
+  "parent": "F-002",
+  "title": "The real design in, with its tuned values in one file",
+  "goal": "The robot of the design, not an invented one",
+  "status": "planned",
+  "acceptance": [
+    "The model is made from \"legged balancer v1\" of Blueprints",
+    "Motor curves for hip, knee and wheel, play and friction in the joints, tyre friction and sensor noise sit in one file, each with its source or the word estimate"
+  ],
+  "dependsOn": [
+    "F-002-T02"
+  ],
+  "resources": [
+    "sim/jf_sim/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "medium",
+    "estimate": "1.5 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. The plan had 1 h for one kind of motor; three kinds and the play in the joints add 0.5 h. Cannot start before Blueprints holds \"legged balancer v1\".",
+    "reviewed": "2026-12-30",
+    "agentHours": 1.5,
+    "baselineAgentHours": 1.5
+  },
+  "category": "code",
+  "areas": [
+    "robot-models"
+  ]
+}

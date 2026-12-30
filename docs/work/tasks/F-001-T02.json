@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "F-001-T02",
+  "parent": "F-001",
+  "title": "Harness, Node 24 TypeScript, and Python in sim/, all checked in CI",
+  "goal": "A project where every rule has its answer and every check runs",
+  "status": "implemented",
+  "acceptance": [
+    "Harness 18.0.1 is applied; check:harness finds no difference in a copied file",
+    "check:rules finds no rule without an answer",
+    "CI runs format, lint, types and tests for Node, and Ruff and pytest for Python, with every action pinned to a commit",
+    "Code that opens a link to a real robot is refused by check:simulation-only, and tests break the rule by import, by dependency and by the usual ways round"
+  ],
+  "dependsOn": [],
+  "resources": [
+    "AGENTS.md",
+    ".harness.json",
+    ".github/workflows/**",
+    "package.json",
+    "sim/pyproject.toml",
+    "tools/check-simulation-only.mjs"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "small",
+    "estimate": "0.25 h of agent time",
+    "basis": "Baseline from the plan of 2026-12-10. What remains is the check by someone who did not build it.",
+    "reviewed": "2026-12-30",
+    "agentHours": 0.25,
+    "baselineAgentHours": 2
+  },
+  "category": "code",
+  "areas": [
+    "foundation"
+  ],
+  "prs": [
+    {
+      "pr": 1,
+      "note": "implemented"
+    }
+  ],
+  "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test"
+}

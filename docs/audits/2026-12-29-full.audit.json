@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "kind": "full",
+  "reviewed": "2026-12-29T23:38:58.000Z",
+  "baseline": "242841d015c66fbf07a29ca70edbc413a92ffb6c",
+  "report": "docs/audits/2026-12-29-full.md",
+  "areas": {
+    "code": {
+      "result": "checked",
+      "evidence": "docs/audits/2026-12-29-full.md: The bridge, the worker, the stand-in, simulate.ts and the simulation-only check read in full by their author and by a reader in a fresh context; types, ESLint, Ruff and check:unused clean",
+      "limits": "src/simulate.ts is run by hand, by no test; the copied harness tools were compared with the release, not read"
+    },
+    "logic": {
+      "result": "checked",
+      "evidence": "docs/audits/2026-12-29-full.md: Every end of a run traced: a report, a stop, a failure told, a crash, the time limit, both size limits, a caller's error, a process started by the worker, Node killed while a run goes on",
+      "limits": "The stand-in is arithmetic: nothing is known yet about physics or about long runs of MuJoCo"
+    },
+    "tests": {
+      "result": "checked",
+      "evidence": "docs/audits/2026-12-29-full.md: 59 Node tests pass, 25 of them through the bridge or the worker with a real Python process; lines of src/ 95.1 %, branches 96.9 %. The Python tests run the worker as a process. None is skipped",
+      "limits": "The coverage of the Python part is not measured; run on macOS here and on Ubuntu in CI"
+    },
+    "documentation": {
+      "result": "checked",
+      "evidence": "docs/audits/2026-12-29-full.md: README, AGENTS, area notes, style guide and the owner page compared with the code after the review",
+      "limits": "None",
+      "readme": "Every sentence on status, version and plan compared with the code and the records: no robot model yet, a stand-in only, nothing that drives a robot, three phases. Corrected: Node 24.2 or later. No finished feature is missing"
+    },
+    "harness": {
+      "result": "checked",
+      "evidence": "docs/audits/2026-12-29-full.md: 18.0.1: 44 rules, 25 with a check, 15 for judgement, 4 no rule, 0 open; no copied file differs from the release; no check is off",
+      "limits": "No behaviour run was made: the rules of the harness are unchanged and the project's own lines are new"
+    },
+    "security": {
+      "result": "checked",
+      "evidence": "docs/audits/2026-12-29-full.md: Read on GitHub: secret scanning with push protection is on; Dependabot alerts and CodeQL are off, and main is not protected. npm audit finds nothing; every action is pinned to a commit; the worker gets no environment but PATH; the only parsers are JSON, with sizes limited",
+      "limits": "No audit of the Python packages; no penetration test. The simulation-only check guards against mistakes, not against someone who wants to get round it"
+    },
+    "delivery": {
+      "result": "checked",
+      "evidence": "docs/audits/2026-12-29-full.md: Nothing is published or deployed. CI has two jobs, check and protection; both lock files are used as they are",
+      "limits": "At the time of writing CI had not run yet; its result stands in the pull request"
+    },
+    "backlog": {
+      "result": "checked",
+      "evidence": "docs/audits/2026-12-29-full.md: All 5 records and 20 steps written today from the plan of 2026-12-10 and the owner's choice of robot; each has one actor, hours with their basis, and its dependencies",
+      "limits": "The hours are estimates. Phase 2 and most of phase 3 have an area and no record yet, on purpose"
+    }
+  },
+  "findings": [
+    {
+      "id": "jf-2026-12-29-1",
+      "text": "main takes a change while its checks fail: GitHub has no rule for it yet, so the job protection of CI is red",
+      "evidence": "docs/owner/protect-main.md",
+      "outcome": {
+        "by": "step",
+        "ref": "F-001-T04",
+        "date": "2026-12-29"
+      }
+    },
+    {
+      "id": "jf-2026-12-29-2",
+      "text": "Dependabot alerts and updates and CodeQL are off, unlike in the sister projects",
+      "evidence": "docs/owner/protect-main.md",
+      "outcome": {
+        "by": "step",
+        "ref": "F-001-T04",
+        "date": "2026-12-29"
+      }
+    }
+  ]
+}

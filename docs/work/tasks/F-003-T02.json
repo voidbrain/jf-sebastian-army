@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "F-003-T02",
+  "parent": "F-003",
+  "title": "Controller, stage 1: balance and drive with the legs held in one pose",
+  "goal": "The robot stands and follows a route",
+  "status": "planned",
+  "acceptance": [
+    "With hips and knees held still, the robot balances, and follows points on the floor",
+    "It does so in a low, a middle and a high pose",
+    "It uses only what its sensors would give, never the true state of the simulation"
+  ],
+  "dependsOn": [
+    "F-003-T01"
+  ],
+  "resources": [
+    "sim/jf_sim/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "medium",
+    "estimate": "2.5 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. The plan had 2 h for a robot without legs; holding four joints and balancing in three heights add 0.5 h.",
+    "reviewed": "2026-12-30",
+    "agentHours": 2.5,
+    "baselineAgentHours": 2.5
+  },
+  "category": "code",
+  "areas": [
+    "worlds-checks"
+  ]
+}

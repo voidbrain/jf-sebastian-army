@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "F-005-T01",
+  "parent": "F-005",
+  "title": "Read the public project and say what to take over",
+  "goal": "A page the owner can decide from",
+  "status": "planned",
+  "acceptance": [
+    "What it does, what it needs and what it leaves open, read in its code and not only in its README",
+    "What fits a drone and what fits the wing, with the simulator each needs and the hours",
+    "Whether its training can run on the Mac, as a measured short run or as unknown"
+  ],
+  "dependsOn": [
+    "F-003-T04"
+  ],
+  "resources": [
+    "docs/evaluations/**"
+  ],
+  "capabilities": [
+    "evaluation"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "medium",
+    "estimate": "1.5 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. ",
+    "reviewed": "2026-12-30",
+    "agentHours": 1.5,
+    "baselineAgentHours": 1.5
+  },
+  "category": "evaluation",
+  "areas": [
+    "camera-pilot"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "F-002-T01",
+  "parent": "F-002",
+  "title": "The robot between design and simulator: bodies, six joints, motors, sensors",
+  "goal": "One description from which a MuJoCo model, and later a Gazebo one, is written",
+  "status": "planned",
+  "acceptance": [
+    "An invented design gives a body, two upper legs, two lower legs and two wheels, joined by hip, knee and wheel joints",
+    "Each joint has its limits of angle (none for a wheel), speed and force; a design without one is refused by name",
+    "The IMU and the distance sensors sit where the design puts them",
+    "Left and right mirror each other, and a test shows it"
+  ],
+  "dependsOn": [
+    "F-001-T03"
+  ],
+  "resources": [
+    "sim/jf_sim/**",
+    "schema/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "medium",
+    "estimate": "3 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. The plan had 2 h for two wheel joints; four more joints, their limits and the mirrored legs add 1 h.",
+    "reviewed": "2026-12-30",
+    "agentHours": 3,
+    "baselineAgentHours": 3
+  },
+  "category": "code",
+  "areas": [
+    "robot-models"
+  ]
+}

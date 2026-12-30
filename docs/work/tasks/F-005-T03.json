@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "F-005-T03",
+  "parent": "F-005",
+  "title": "A simulated flight with a camera, its delay and its noise",
+  "goal": "What the pilot will see, before there is a pilot",
+  "status": "planned",
+  "acceptance": [
+    "The chosen aircraft flies in simulation and gives pictures from its own camera",
+    "Delay, noise and lost pictures are parameters, and the report names them"
+  ],
+  "dependsOn": [
+    "F-005-T02"
+  ],
+  "resources": [
+    "sim/jf_sim/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "medium",
+    "estimate": "4 h of agent time",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. Rough: it depends on the simulator chosen in F-005-T01, and does not include setting up Gazebo for the air world.",
+    "reviewed": "2026-12-30",
+    "agentHours": 4,
+    "baselineAgentHours": 4
+  },
+  "category": "code",
+  "areas": [
+    "camera-pilot"
+  ]
+}
