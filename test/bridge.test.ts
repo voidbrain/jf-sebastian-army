@@ -247,3 +247,96 @@ test('the worker does not see the environment of Node', async () => {
     delete process.env.JF_TEST_TOKEN;
   }
 });
+
+test('a process that left the group and holds the output does not hold the run', async () => {
+  // One worker ends by itself, the other one at the time limit.
+  for (const [end, code, text] of [
+    ['sys.exit(3)', 'process', /exit code 3\). last words/],
+    ['time.sleep(30)', 'time', /longer than 1.5 s/],
+  ] as const) {
+    let pid = 0;
+    const started = performance.now();
+    try {
+      await assert.rejects(
+        misbehave(
+          `import subprocess
+child = subprocess.Popen(["sleep", "25"], start_new_session=True)
+print(json.dumps({"type": "progress", "run": "run-1", "simulatedS": child.pid}), flush=True)
+print("last words", file=sys.stderr, flush=True)
+${end}`,
+          { onProgress: ({ simulatedS }) => (pid = simulatedS), limits: { timeMs: 1500, graceMs: 100 } },
+        ),
+        refuses(code, text),
+      );
+      assert.ok(performance.now() - started < 15_000);
+    } finally {
+      if (pid) process.kill(pid, 'SIGKILL');
+    }
+  }
+});
+
+test('a report for another scenario or seed is refused', async () => {
+  for (const other of [{ scenario: 'moon' }, { seed: 8 }])
+    await assert.rejects(
+      simulate(`    for message in stand_in.simulate(request, stopping):
+        yield {**message, **${JSON.stringify(other)}} if message["type"] == "report" else message`),
+      refuses('message', /another run/),
+    );
+});
+
+test('whatever the caller throws or rejects while it takes progress ends the run and is given back', async () => {
+  const own = new Error('the disk is full');
+  const endless = `    while not stopping():
+        yield {"type": "progress", "run": request["run"], "simulatedS": 0}
+        time.sleep(0.01)`;
+  const callbacks: [() => unknown, unknown][] = [
+    [() => Promise.reject(own), own],
+    [
+      () => {
+        throw undefined;
+      },
+      undefined,
+    ],
+  ];
+  for (const [onProgress, expected] of callbacks) {
+    const outcome = await simulate(endless, { onProgress, limits: { timeMs: 10_000 } }).then(
+      () => assert.fail('The run went on.'),
+      (error: unknown) => ({ error }),
+    );
+    assert.deepEqual(outcome, { error: expected });
+  }
+});
+
+test('a computer with no file left to open gives a BridgeError, and Node lives on', () => {
+  const script = `
+import { openSync } from 'node:fs';
+import { runSimulation } from './src/bridge.ts';
+try { for (;;) openSync('package.json'); } catch {}
+await runSimulation(${JSON.stringify(request)}, { limits: { timeMs: 200 } }).catch((error) => console.log(error.name, error.code));
+await new Promise((done) => setTimeout(done, 600));
+console.log('alive');`;
+  const output = execFileSync(
+    'sh',
+    ['-c', 'ulimit -n 128 && exec "$0" --input-type=module -e "$1"', process.execPath, script],
+    { encoding: 'utf8', stdio: 'pipe' },
+  );
+  assert.equal(output, 'BridgeError process\nalive\n');
+});
+
+test('of standard error the last 2,000 characters are kept', async () => {
+  await assert.rejects(
+    misbehave('sys.exit("lost" + "x" * 1999)'),
+    (error: Error) => error.message.endsWith(` ${'x'.repeat(1999)}`) && !error.message.includes('lost'),
+  );
+});
+
+test('a worker that closed its input can still be stopped', async () => {
+  const stop = new AbortController();
+  const result = await misbehave(
+    `os.close(0)
+print(json.dumps({"type": "progress", "run": "run-1", "simulatedS": 0}), flush=True)
+time.sleep(30)`,
+    { signal: stop.signal, onProgress: () => stop.abort(), limits: { graceMs: 500 } },
+  );
+  assert.deepEqual(result, { outcome: 'stopped' });
+});

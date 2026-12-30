@@ -50,7 +50,7 @@ def read_message(source: BinaryIO) -> dict | None:
 
 
 def answer(simulate: Simulate | None) -> int:
-    """Serve one run, by the simulator the request names unless a test gives another, and return the exit code."""
+    """Serve one run, with the simulator of the request unless a test gives one, and return the exit code."""
     # The real output is for messages alone: whatever a library prints goes to standard error.
     output = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)
