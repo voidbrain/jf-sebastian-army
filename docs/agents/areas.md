@@ -15,6 +15,8 @@ Detailed rules and lessons for each part of the project, kept out of AGENTS.md s
 ## Simulation
 
 - Code: `sim/jf_sim/`; its Python version and packages are pinned in `sim/pyproject.toml` and `sim/uv.lock`.
+- A robot comes in as a design (`schema/robot-design.schema.json`: SI units, z up, drawn standing). `read_robot` in `sim/jf_sim/robot.py` refuses a wrong one by the name of its part or joint; every world, controller and simulator takes the `Robot` it gives, never the design.
+- `sim/jf_sim/invented.py` is a robot of guessed sizes to work with until Blueprints holds the real one: no result with it says anything about a robot that will be built.
 - `sim/jf_sim/stand_in.py` is not physics. It goes when the first MuJoCo run exists.
 - The tuned values a blueprint cannot know (motor curves, friction, sensor noise) will sit in one reviewed file beside the generated model.
 

@@ -33,7 +33,7 @@ npm run test:sim
 ```
 src/        Node 24 TypeScript: the bridge today, the MCP server and the gates later
 sim/        Python: the worker and the simulations (uv, Ruff, pytest)
-schema/     the messages between the two, checked on both sides
+schema/     the messages between the two, checked on both sides, and the form of a robot's design
 test/       Node tests, among them the ones across the bridge
 tools/      harness tools (copied) and the project's own check-simulation-only
 docs/       backlog sources (docs/work), areas, rules, area notes, audits

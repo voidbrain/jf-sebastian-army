@@ -27,7 +27,20 @@ const PROCESS_MEMBERS = [
   ...['argv', 'cwd', 'env', 'exit', 'exitCode', 'kill', 'on', 'once', 'pid', 'stderr', 'stdin', 'stdout'],
 ];
 const PYTHON_IMPORTS = [
-  ...['collections', 'json', 'math', 'os', 'pathlib', 'random', 'select', 'signal', 'sys', 'threading', 'time'],
+  ...[
+    'collections',
+    'dataclasses',
+    'json',
+    'math',
+    'os',
+    'pathlib',
+    'random',
+    'select',
+    'signal',
+    'sys',
+    'threading',
+    'time',
+  ],
   ...['typing', 'jsonschema', 'jf_sim'],
 ];
 const inWorker = ['sim/jf_sim/worker.py'];
