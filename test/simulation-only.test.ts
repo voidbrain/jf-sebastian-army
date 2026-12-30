@@ -84,6 +84,12 @@ links.push(
   ['src/a.ts', 'const { dlopen } = process;', 'uses process'],
   ['src/a.ts', 'navigator.serial.requestPort();', 'uses navigator'],
   ['src/a.ts', 'const use = { fetch };', 'uses fetch'],
+  [
+    'src/a.ts',
+    "import { Client } from '@modelcontextprotocol/sdk/client/index.js';",
+    'imports @modelcontextprotocol/sdk/client/index.js',
+  ],
+  ['src/a.ts', "import { createInterface } from 'node:readline';", 'imports node:readline'],
   ['sim/jf_sim/a.py', "import random\nrandom._os.system('x')", 'uses ._os'],
   ['sim/jf_sim/a.py', 'import collections.abc\ncollections.abc._sys.exit()', 'uses ._sys'],
   ['sim/jf_sim/a.py', 'from random import _os', 'uses ._os'],
