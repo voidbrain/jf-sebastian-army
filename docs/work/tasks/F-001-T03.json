@@ -4,7 +4,7 @@
   "parent": "F-001",
   "title": "The bridge: one Python worker per run, JSON lines, one schema on both sides",
   "goal": "Node can run a simulation, limit it and stop it",
-  "status": "implemented",
+  "status": "verified",
   "acceptance": [
     "The real worker answers a request with progress and one report",
     "Both sides refuse the same wrong requests, by the same schema file",
@@ -38,10 +38,10 @@
   ],
   "effort": {
     "size": "small",
-    "estimate": "0.25 h of agent time",
-    "basis": "Baseline from the plan of 2026-12-10. What remains is the check by someone who did not build it.",
+    "estimate": "0 remaining",
+    "basis": "Baseline from the plan of 2026-12-10. Verified 2026-12-30 by a reader who did not build it.",
     "reviewed": "2026-12-30",
-    "agentHours": 0.25,
+    "agentHours": 0,
     "baselineAgentHours": 1.5
   },
   "category": "code",
@@ -58,5 +58,11 @@
       "note": "what a second reader found, repaired"
     }
   ],
-  "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code"
+  "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code",
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "text": "A reader in a fresh context, on b4b9ce71d: tests with the real worker show progress and one report, five wrong requests refused on both sides, the time limit with the worker and its child ended, a stop, and the kill of one that does not listen. For the size limits only the refusal was tested then; pull request #3 tests that the process is gone too."
+    }
+  ]
 }
