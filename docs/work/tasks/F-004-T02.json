@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "F-004-T02",
+  "parent": "F-004",
+  "title": "A report names the bot that ran, and the server holds against bad input",
+  "goal": "A report never carries the name of a bot that did not run",
+  "status": "implemented",
+  "acceptance": [
+    "A scenario runs only the bots it names, the request carries the bot, and the report names the one the simulation ran; the bridge refuses any other",
+    "A second call with an id in use is refused, and cancelling that id still stops the first",
+    "A scenario has a least duration, and a shorter run is refused",
+    "An input line over 64 KiB is refused, and the next one is read"
+  ],
+  "dependsOn": [],
+  "resources": [
+    "src/**",
+    "sim/jf_sim/**",
+    "schema/**",
+    "test/**"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "small",
+    "estimate": "0.25 h of agent time",
+    "basis": "An estimate of 2026-12-30: 0.75 h in all; what remains is the check by someone who did not build it.",
+    "reviewed": "2026-12-30",
+    "agentHours": 0.25,
+    "baselineAgentHours": 0.75
+  },
+  "category": "code",
+  "areas": [
+    "mcp-server"
+  ],
+  "prs": [
+    {
+      "pr": 6,
+      "note": "implemented"
+    }
+  ]
+}

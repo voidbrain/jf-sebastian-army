@@ -8,7 +8,7 @@
   "acceptance": [
     "Balance, route and ramp each run 20 times with varied mass, friction and sensor noise, and all pass with stage 1",
     "A controller that does nothing fails all three",
-    "The JSON report names model, controller and scenario by hash, and one run is saved as a video"
+    "The JSON report names model, controller and scenario by hash, with the version of the model and of the code that ran; one run is saved as a video"
   ],
   "dependsOn": [
     "F-003-T02"
