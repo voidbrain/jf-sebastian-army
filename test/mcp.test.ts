@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { test, type TestContext } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -132,6 +133,7 @@ test('what is not there, cannot run or is asked wrongly is refused by name', asy
     [{ ...run, bot: 'tail' }, /no bot called tail/],
     [{ ...run, scenario: 'moon' }, /no scenario called moon/],
     [{ ...run, seed: -1 }, /it\/seed must be >= 0/],
+    [{ ...run, durationS: 0.5 }, /stand-in needs at least 1 simulated second/],
     [{ ...run, durationS: 4000 }, /it\/durationS must be <= 3600/],
     [{ ...run, port: 'x' }, /must NOT have additional properties/],
     [{ bot: 'stand-in', scenario: 'stand-in' }, /'seed'/],
@@ -234,6 +236,57 @@ test('at the end of its input the server stops its simulation and ends by itself
   assert.equal(code, 0);
   assert.deepEqual(answers, []);
   assert.equal(existsSync(path.join(root, 'unused')), false);
+});
+
+test('a line that is too long is refused, with or without its end, and the next one is read', async () => {
+  const ping = '{"jsonrpc":"2.0","id":1,"method":"ping"}';
+  const long = 'x'.repeat(300_000);
+  const { answers } = await say(['unused'], [long, ping, long + long]);
+  assert.deepEqual(
+    answers.map(({ id, error }) => [id, error?.code, error?.message]),
+    [
+      [null, -32600, 'A line is longer than 65536 bytes.'],
+      [1, undefined, undefined],
+      [null, -32600, 'A line is longer than 65536 bytes.'],
+    ],
+  );
+  const { answers: whole } = await say(['unused'], [ping.padEnd(65_536)]);
+  assert.deepEqual(whole, [{ jsonrpc: '2.0', id: 1, result: {} }]);
+});
+
+test('an id in use is refused, and cancelling it still stops the first call', async () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'jf-reports-'));
+  const server = spawn(process.execPath, ['src/mcp.ts', folder], { cwd: root });
+  try {
+    const answers = createInterface({ input: server.stdout })[Symbol.asyncIterator]();
+    const next = async () => JSON.parse((await answers.next()).value as string);
+    const write = (message: object) => server.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
+    const start = (id: number, durationS: number) =>
+      write({ id, method: 'tools/call', params: { name: 'run_scenario', arguments: { ...run, durationS } } });
+    start(1, 3600);
+    start(1, 5);
+    // Its answer carries no id, or it would pass for the answer of the first.
+    assert.deepEqual(await next(), {
+      jsonrpc: '2.0',
+      id: null,
+      error: { code: -32600, message: 'The id 1 belongs to a call that has not ended.' },
+    });
+    write({ id: 1, method: 'ping' });
+    assert.equal((await next()).id, null);
+    write({ method: 'notifications/cancelled', params: { requestId: 1 } });
+    let answer;
+    let id = 2;
+    do {
+      start(id, 5);
+      answer = await next();
+      assert.equal(answer.id, id++);
+    } while (answer.result.isError);
+    assert.deepEqual(readdirSync(folder), [`${answer.result.structuredContent.hash}.json`]);
+  } finally {
+    server.stdin.end();
+    await new Promise((done) => server.on('close', done));
+    rmSync(folder, { recursive: true });
+  }
 });
 
 test('without a folder for the reports it does not start', async () => {

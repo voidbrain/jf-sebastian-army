@@ -97,12 +97,6 @@
       "by": "text",
       "why": "it says where the code is"
     },
-    "fcd35c1f": {
-      "rule": "An answer repeats the run, simulator, scenario and seed of its request; any othe",
-      "by": "check",
-      "check": "test/bridge.test.ts",
-      "proof": "test/bridge.test.ts"
-    },
     "e295bcf7": {
       "rule": "`runWorker` can start any Python, so only the bridge calls it, with its one work",
       "by": "check",
@@ -146,13 +140,6 @@
       "proof": "test/bridge.test.ts",
       "note": "That src/ starts a process only in the bridge is held by check:simulation-only"
     },
-    "e4bcb5e6": {
-      "rule": "Code: `src/mcp.ts` (JSON-RPC over standard input and output), `src/catalogue.ts`",
-      "by": "check",
-      "check": "test/mcp.test.ts",
-      "proof": "test/mcp.test.ts",
-      "note": "Every line of standard output is read as JSON there"
-    },
     "a7f34b37": {
       "rule": "The catalogue says what each result is worth: a scenario without physics has `ph",
       "by": "judgement",
@@ -170,6 +157,31 @@
       "by": "check",
       "check": "check:simulation-only",
       "proof": "test/simulation-only.test.ts"
+    },
+    "677b8f9c": {
+      "rule": "An answer repeats the run, bot, simulator, scenario and seed of its request; any",
+      "by": "check",
+      "check": "test/bridge.test.ts",
+      "proof": "test/bridge.test.ts"
+    },
+    "4e05b3fe": {
+      "rule": "Code: `src/mcp.ts` (JSON-RPC over standard input and output), `src/catalogue.ts`",
+      "by": "check",
+      "check": "test/mcp.test.ts",
+      "proof": "test/mcp.test.ts",
+      "note": "Every line of standard output is read as JSON there"
+    },
+    "3c7a8370": {
+      "rule": "`choose` in the catalogue decides what may run: a scenario names its bots and it",
+      "by": "check",
+      "check": "test/catalogue.test.ts",
+      "proof": "test/catalogue.test.ts"
+    },
+    "b7448543": {
+      "rule": "An input line is at most 64 KiB. An id in use is refused without naming it as th",
+      "by": "check",
+      "check": "test/mcp.test.ts",
+      "proof": "test/mcp.test.ts"
     }
   },
   "procedures": {

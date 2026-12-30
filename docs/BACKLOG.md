@@ -3,7 +3,7 @@
 Current work ledger, reviewed 30 December 2026 against main `8271e23`, generated from [record sources](work/records) and [steps](work/tasks) by `npm run work:build`: edit those, not this file. [Areas](areas.json) · [Rules](BACKLOG-RULES.md) · [Archive](archive/README.md) · [Reading the records](#how-to-use-this-file).
 
 <!-- totals:start -->
-**Remaining effort:** 31.5 h agent + 1 h owner across 19 open steps of 5 features. Generated from the task files.
+**Remaining effort:** 31.75 h agent + 1 h owner across 20 open steps of 5 features. Generated from the task files.
 <!-- totals:end -->
 
 ## Work items
@@ -16,9 +16,9 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Status | Priority | Effort | Remaining | Depends on | Unlocks | Agent | Procedures | Decisions |
 |---|---|---|---|---|---|:---:|:---:|:---:|
-| 🔴 Open | 🔶 P2 | 🟡 Medium | 2 h | [F-003-T03](#f-003-t03) | [F-003-T04](#f-003-t04) | ⏳ | — | — |
+| 🔴 Open | 🔶 P2 | 🟡 Medium | 2.25 h | [F-003-T03](#f-003-t03) | [F-003-T04](#f-003-t04) | 🤖 | — | — |
 
-💻 **→** Next: F-004-T01 — The tools list&#95;bots, list&#95;scenarios, run&#95;scenario and run&#95;report (Planned).
+💻 **→** Next: F-004-T02 — A report names the bot that ran, and the server holds against bad input (Implemented; verification pending).
 
 | | |
 |---|---|
@@ -30,8 +30,9 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Effort | Step | Estimate | Actual | Remaining | Status | Depends on | Unlocks | Areas | PRs |
 |---|---|---|---|---|---|---|---|---|---|
+| 🟢 Small | <a id="f-004-t02"></a>F-004-T02 — A report names the bot that ran, and the server holds against bad input | 0.75 h | 0 h | 0.25 h | Implemented; verification pending | — | — | mcp-server | [PR #6](https://github.com/voidbrain/jf-sebastian-army/pull/6) implemented |
 | 🟡 Medium | <a id="f-004-t01"></a>F-004-T01 — The tools list&#95;bots, list&#95;scenarios, run&#95;scenario and run&#95;report | 2 h | 0 h | 2 h | Planned | [F-003-T03](#f-003-t03) | [F-003-T04](#f-003-t04) | mcp-server | [PR #5](https://github.com/voidbrain/jf-sebastian-army/pull/5) the four tools, with the stand-in alone; open until a scenario of F-003-T03 runs |
-| 🟡 Medium | **Total** | 2 h | 0 h (0 of 1 steps recorded) | 2 h | 0 of 1 completed | | | | |
+| 🟡 Medium | **Total** | 2.75 h | 0 h (0 of 2 steps recorded) | 2.25 h | 0 of 2 completed | | | | |
 
 <details>
 <summary>Next action, estimates and evidence</summary>
@@ -40,7 +41,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Field | Value |
 |---|---|
-| PR / evidence | Steps: F-004-T01: [PR #5](https://github.com/voidbrain/jf-sebastian-army/pull/5) the four tools, with the stand-in alone; open until a scenario of F-003-T03 runs. — |
+| PR / evidence | Steps: F-004-T01: [PR #5](https://github.com/voidbrain/jf-sebastian-army/pull/5) the four tools, with the stand-in alone; open until a scenario of F-003-T03 runs · F-004-T02: [PR #6](https://github.com/voidbrain/jf-sebastian-army/pull/6) implemented. — |
 | Components | — |
 | Decisions | — |
 | Opened | 2026-12-30 |

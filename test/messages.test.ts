@@ -85,7 +85,14 @@ test('the worker reads every field of a request', () => {
 });
 
 test('the real worker sends every message of the schema, with all its fields', async () => {
-  const request: RunRequest = { run: 'run-1', simulator: 'stand-in', scenario: 'stand-in', seed: 7, durationS: 1 };
+  const request: RunRequest = {
+    run: 'run-1',
+    bot: 'stand-in',
+    simulator: 'stand-in',
+    scenario: 'stand-in',
+    seed: 7,
+    durationS: 1,
+  };
   const sent: object[] = [];
   const result = await runSimulation(request, { onProgress: (progress) => sent.push(progress) });
   assert.ok(result.outcome === 'finished');
