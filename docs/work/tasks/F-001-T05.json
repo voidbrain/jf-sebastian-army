@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "F-001-T05",
+  "parent": "F-001",
+  "title": "Four later points on the bridge and the simulation-only check",
+  "goal": "The limits hold for every caller, and the check knows more ways round and fewer false ones",
+  "acceptance": [
+    "The caller's grace time counts while Node lives, also above five seconds",
+    "A promise rejected after a run has settled signals no process",
+    "A process that left the group and keeps writing after a stop does not hold the run",
+    "A simulation that exits is told as a failure, and Python does not abort",
+    "The check refuses a module reached through the private name of another, navigator and dynamic dependencies; it allows process.cwd, process.stdin, a field called global and an attribute called modules"
+  ],
+  "dependsOn": [
+    "F-001-T03"
+  ],
+  "resources": [
+    "src/bridge.ts",
+    "src/worker-process.ts",
+    "sim/jf_sim/**",
+    "schema/**",
+    "test/bridge.test.ts",
+    "test/messages.test.ts",
+    "tools/check-simulation-only.mjs",
+    "tools/check-simulation-only.py"
+  ],
+  "capabilities": [
+    "bounded-edit"
+  ],
+  "privacy": "Neutral content only; no secrets, tokens or personal data in Git. Fixtures are invented.",
+  "validation": [
+    "The checks in AGENTS.md, \"Checks before you finish\"; CI"
+  ],
+  "escalation": [
+    "Material scope growth or effort increase goes to the owner before adoption"
+  ],
+  "effort": {
+    "size": "small",
+    "estimate": "0.25 h of agent time",
+    "basis": "An estimate of 2026-12-30: 0.75 h in all; what remains is the check by someone who did not build it.",
+    "reviewed": "2026-12-30",
+    "agentHours": 0.25,
+    "baselineAgentHours": 0.75
+  },
+  "category": "code",
+  "areas": [
+    "foundation"
+  ],
+  "status": "implemented",
+  "prs": [
+    {
+      "pr": 3,
+      "note": "implemented"
+    }
+  ]
+}

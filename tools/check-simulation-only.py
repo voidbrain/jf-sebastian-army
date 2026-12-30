@@ -17,7 +17,6 @@ INSIDE = {
     "os",
     "sys",
     "builtins",
-    "modules",
     "__builtins__",
     "__globals__",
     "__subclasses__",
@@ -31,14 +30,31 @@ def docstrings(tree):
     return {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)}
 
 
+def is_private(name):
+    """`_os`: how a module names what it imported for itself."""
+    return name.startswith("_") and not name.startswith("__")
+
+
+def root_of(node):
+    """The name a chain of attributes starts with: `a` of `a.b.c`."""
+    while isinstance(node, ast.Attribute):
+        node = node.value
+    return node.id if isinstance(node, ast.Name) else None
+
+
 def look(file, tree):
     """Yield every finding of one file."""
     remarks = docstrings(tree)
     members = {name for name, only in LISTS["os"].items() if only is None or file in only}
-    os_names, bases = {"os"}, set()
+    names = {"os": {"os"}, "sys": {"sys"}}
+    modules, bases = set(), set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            os_names |= {name.asname for name in node.names if name.name == "os" and name.asname}
+            others = [name for name in node.names if not name.name.startswith("jf_sim")]
+            modules |= {name.asname or name.name.split(".")[0] for name in others}
+            for name in node.names:
+                if name.name in names and name.asname:
+                    names[name.name].add(name.asname)
         if isinstance(node, ast.Attribute):
             bases.add(id(node.value))
     for node in ast.walk(tree):
@@ -52,17 +68,23 @@ def look(file, tree):
                     yield f"imports {node.module}"
                 elif node.module == "os" and any(name.name not in members for name in node.names):
                     yield "uses from os"
-                elif any(name.name in INSIDE for name in node.names):
-                    yield f"uses .{next(name.name for name in node.names if name.name in INSIDE)}"
-            case ast.Attribute(value=ast.Name(id=base)) if base in os_names:
+                for name in node.names:
+                    private = is_private(name.name) and not node.module.startswith("jf_sim")
+                    if private or name.name in INSIDE or (node.module, name.name) == ("sys", "modules"):
+                        yield f"uses .{name.name}"
+            case ast.Attribute(value=ast.Name(id=base)) if base in names["os"]:
                 if node.attr not in members:
                     yield f"uses os.{node.attr}"
-            case ast.Attribute() if node.attr in INSIDE:
+            case ast.Attribute(value=ast.Name(id=base), attr="modules") if base in names["sys"]:
+                yield "uses .modules"
+            case ast.Attribute() if node.attr in INSIDE or (
+                is_private(node.attr) and root_of(node) in modules
+            ):
                 yield f"uses .{node.attr}"
             case ast.Name() if node.id in NAMES:
                 yield f"uses {node.id}"
-            case ast.Name() if node.id in os_names and id(node) not in bases:
-                yield "uses os"
+            case ast.Name() if id(node) not in bases and node.id in names["os"] | names["sys"]:
+                yield f"uses {'os' if node.id in names['os'] else 'sys'}"
             case ast.Constant(value=str() | bytes() as value) if id(node) not in remarks:
                 text = value if isinstance(value, str) else value.decode("latin-1")
                 if found := re.search(LISTS["device"], text):
@@ -73,6 +95,9 @@ def packages():
     """Yield what sim/pyproject.toml ships with; its dependency groups are for development."""
     settings = tomllib.loads((ROOT / "sim/pyproject.toml").read_text("utf-8"))
     project = settings.get("project", {})
+    for name in project.get("dynamic", []):
+        if name.endswith("dependencies"):
+            yield f"depends on dynamic {name}"
     extras = project.get("optional-dependencies", {}).values()
     for needed in [*project.get("dependencies", []), *(name for extra in extras for name in extra)]:
         name = re.match(r"[\w.-]+", needed)[0]

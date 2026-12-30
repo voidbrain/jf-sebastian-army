@@ -24,6 +24,7 @@ from jf_sim import stand_in
 
 SCHEMA = json.loads((Path(__file__).parents[2] / "schema" / "run-messages.schema.json").read_text("utf-8"))
 MAX_REQUEST_BYTES = 64 * 1024
+# Counted by the guard once Node is gone; while Node lives, its caller says how long a stop may take.
 GRACE_S = 5
 
 Simulate = Callable[[dict, Callable[[], bool]], Iterator[dict]]
@@ -90,7 +91,7 @@ def answer(simulate: Simulate | None) -> int:
             send({"type": "stopped", "run": request["run"]})
     except BrokenPipeError:
         return 1
-    except Exception as error:
+    except BaseException as error:  # SystemExit too: a simulation cannot end Python, only fail.
         send({"type": "failed", "message": f"{type(error).__name__}: {error}"[:2000]})
         return 1
     return 0
@@ -108,19 +109,25 @@ def end_group() -> NoReturn:
 
 
 def guard(to_worker: int, worker_lives: int) -> NoReturn:
-    """Pass the input on, and end the whole group once the worker has ended or did not stop in time.
+    """Pass the input on, and end the whole group once the worker has ended, or outlives Node for too long.
 
     A process of its own: a simulation can hold the interpreter, and Node may be gone and cannot kill it.
     """
     received = b""
     sources = [0, worker_lives]
     deadline = None
+    stopped = False
     while True:
         wait = None if deadline is None else max(0, deadline - time.monotonic())
         ready = select.select(sources, [], [], wait)[0]
         if not ready or worker_lives in ready:
             end_group()
         chunk = os.read(0, MAX_REQUEST_BYTES)
+        if not chunk:
+            sources = [worker_lives]
+            deadline = time.monotonic() + GRACE_S
+        if stopped:
+            continue
         line, end, more = (received + chunk).partition(b"\n")
         try:
             os.write(to_worker, (line + end)[len(received) :])
@@ -130,8 +137,7 @@ def guard(to_worker: int, worker_lives: int) -> NoReturn:
         # The request is one line. All that follows it, and the end of the input, is a stop.
         if more or not chunk:
             os.close(to_worker)
-            sources = [worker_lives]
-            deadline = time.monotonic() + GRACE_S
+            stopped = True
 
 
 def main(simulate: Simulate | None = None) -> NoReturn:

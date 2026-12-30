@@ -11,6 +11,8 @@ const PYTHON = `${SIM_FOLDER}.venv/bin/python`;
 const STDERR_KEPT = 2000;
 /** How long the output may stay silent once the worker has ended, before a run stops waiting for its end. */
 const DRAIN_MS = 250;
+/** The longest it is waited for: a process that left the group may go on writing. */
+const DRAIN_MAX_MS = 2000;
 
 export interface RunRequest {
   run: string;
@@ -111,8 +113,11 @@ export async function runWorker(args: string[], request: RunRequest, options: Ru
     let grace: NodeJS.Timeout | undefined;
     let killed = false;
     let drain: NodeJS.Timeout | undefined;
+    let endedAt: number | undefined;
 
     const kill = () => {
+      // Once the worker has ended, its group's number may belong to others.
+      if (endedAt !== undefined) return;
       try {
         process.kill(-worker.pid!, 'SIGKILL');
       } catch {
@@ -128,9 +133,10 @@ export async function runWorker(args: string[], request: RunRequest, options: Ru
     const line = (toWorker: ToWorker) => `${JSON.stringify(toWorker)}\n`;
     const stop = () => {
       if (grace) return;
-      worker.stdin.end(line({ type: 'stop', run: request.run }));
+      // The input stays open: it ends with Node, and then the guard counts its own grace time.
+      worker.stdin.write(line({ type: 'stop', run: request.run }));
       grace = setTimeout(() => {
-        killed = true;
+        killed = endedAt === undefined;
         kill();
       }, limits.graceMs);
     };
@@ -171,7 +177,7 @@ export async function runWorker(args: string[], request: RunRequest, options: Ru
 
     worker.stdout.on('data', (chunk: Buffer) => {
       if (failure) return;
-      drain?.refresh();
+      if (endedAt !== undefined && performance.now() - endedAt < DRAIN_MAX_MS) drain?.refresh();
       received += chunk.length;
       if (received > limits.outputBytes)
         return fail('size', `The simulation sent more than ${limits.outputBytes} bytes in all.`);
@@ -193,6 +199,7 @@ export async function runWorker(args: string[], request: RunRequest, options: Ru
 
     worker.on('exit', () => {
       kill();
+      endedAt = performance.now();
       // A process that left the group may hold the output open for ever: `close` comes once both are destroyed.
       drain = setTimeout(() => {
         worker.stdout.destroy();

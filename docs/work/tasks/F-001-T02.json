@@ -4,7 +4,7 @@
   "parent": "F-001",
   "title": "Harness, Node 24 TypeScript, and Python in sim/, all checked in CI",
   "goal": "A project where every rule has its answer and every check runs",
-  "status": "implemented",
+  "status": "verified",
   "acceptance": [
     "Harness 18.0.1 is applied; check:harness finds no difference in a copied file",
     "check:rules finds no rule without an answer",
@@ -33,10 +33,10 @@
   ],
   "effort": {
     "size": "small",
-    "estimate": "0.25 h of agent time",
-    "basis": "Baseline from the plan of 2026-12-10. What remains is the check by someone who did not build it.",
+    "estimate": "0 remaining",
+    "basis": "Baseline from the plan of 2026-12-10. Verified 2026-12-30 by a reader who did not build it.",
     "reviewed": "2026-12-30",
-    "agentHours": 0.25,
+    "agentHours": 0,
     "baselineAgentHours": 2
   },
   "category": "code",
@@ -53,5 +53,11 @@
       "note": "what a second reader found, repaired"
     }
   ],
-  "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code"
+  "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code",
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "text": "A reader in a fresh context, on b4b9ce71d: harness 18.0.1 is checked in CI, 46 rules with 0 open, every action pinned to a commit, links to a robot are refused with tests. CI green on pull request #2."
+    }
+  ]
 }
