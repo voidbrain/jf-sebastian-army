@@ -134,6 +134,17 @@
       "check": "test/bridge.test.ts",
       "proof": "test/bridge.test.ts",
       "note": "The end of the input is tested in sim/tests/test_worker.py, which CI runs too"
+    },
+    "0bfedf94": {
+      "rule": "A robot comes in as a design (`schema/robot-design.schema.json`: SI units, z up,",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request",
+      "note": "The refusals are tested in sim/tests/test_robot.py, which CI runs; check:rules cannot count a Python test yet (project-harness F-173-T37)"
+    },
+    "acd8e232": {
+      "rule": "`sim/jf_sim/invented.py` is a robot of guessed sizes to work with until Blueprin",
+      "by": "judgement",
+      "who": "the independent reviewer of the pull request"
     }
   },
   "procedures": {

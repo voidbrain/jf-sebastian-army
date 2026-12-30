@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "reviewed": "2026-12-30T03:03:00.121Z",
+  "inputs": {
+    "docs/agents/areas.md": "be0db0548ca7255e2f6de182438d77b7cbc23445846a8f004836f1b31942a277"
+  },
+  "measurements": {
+    "samples": 0,
+    "latestAt": null,
+    "operations": {
+      "adoption": {
+        "samples": 0,
+        "durationMs": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "conflicts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "unnecessaryPrompts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "repeatedContextLoads": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        }
+      },
+      "reconciliation": {
+        "samples": 0,
+        "durationMs": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "conflicts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "unnecessaryPrompts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "repeatedContextLoads": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        }
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "kind": "none",
+      "disposition": "no-change",
+      "target": "F-002",
+      "evidence": "Two project lines of the area notes describe the form of a design, the robot read from it and the invented one; each has its answer in docs/rules-enforced.json. The shared rules are unchanged."
+    }
+  ]
+}
