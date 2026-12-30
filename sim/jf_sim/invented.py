@@ -44,7 +44,7 @@ def _leg(side: str, y: float) -> tuple[list[dict], list[dict]]:
     """One leg, `y` to the left of the middle: the knee points back, the wheel stands below the hip."""
     upper, lower, wheel = f"{side}-upper-leg", f"{side}-lower-leg", f"{side}-wheel"
     back, down = LEG * math.sin(FOLD), LEG * math.cos(FOLD)
-    outside = y * 1.25
+    outside = y * 1.3  # Clear of the upper leg, which the wheel passes when the robot crouches.
     parts = [
         _box(upper, 0.03, [-back / 2, y, HIP_Z - down / 2], [0.012, 0.008, LEG], FOLD),
         _box(lower, 0.03, [-back / 2, y, WHEEL_RADIUS + down / 2], [0.012, 0.008, LEG], -FOLD),
