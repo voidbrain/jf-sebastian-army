@@ -17,7 +17,6 @@ const NODE_IMPORTS = {
   'node:child_process': ['src/worker-process.ts'], // starts the Python worker, and only there
   'node:crypto': null,
   'node:fs': null,
-  'node:readline': ['src/mcp.ts'], // the lines of its standard input
   'node:url': null,
   'ajv/dist/2020.js': null,
 };

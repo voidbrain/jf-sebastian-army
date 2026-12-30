@@ -8,7 +8,7 @@ Detailed rules and lessons for each part of the project, kept out of AGENTS.md s
 - `runSimulation` starts one Python process, sends one request, and settles only after that process has ended, whatever the outcome. What the worker started ends too: they share a process group, and the group is killed. The limit: a process that puts itself in a session of its own leaves the group and lives on; the run waits at most two seconds for what it writes, and `check:simulation-only` keeps our own code from starting any.
 - A run has a limit on time, on the size of one message and on the size of all messages. A breach is a `BridgeError` with the code `time` or `size`. Of standard error only the last 2,000 characters are kept.
 - A stop is a message first; a worker that does not end within the grace time is killed. The grace time is the caller's while Node lives. The worker also stops when its input closes, for then Node is gone: a guard, a second small process beside it, kills the group five seconds later if the simulation does not listen, even one that holds the interpreter.
-- An answer repeats the run, simulator, scenario and seed of its request; any other is refused.
+- An answer repeats the run, bot, simulator, scenario and seed of its request; any other is refused. A simulation reports the bot it ran, by its own name for it, and refuses one it does not run: a report never carries the name of a bot that did not run.
 - `runWorker` can start any Python, so only the bridge calls it, with its one worker; tests use it for workers that misbehave.
 - The worker gets no environment of the parent except `PATH`: a key or token in Node's environment never reaches a simulation.
 
@@ -22,8 +22,10 @@ Detailed rules and lessons for each part of the project, kept out of AGENTS.md s
 
 ## MCP server
 
-- Code: `src/mcp.ts` (JSON-RPC over standard input and output), `src/catalogue.ts` (bots and scenarios), `src/ledger.ts` (reports). Standard output carries only messages; anything else goes to standard error.
+- Code: `src/mcp.ts` (JSON-RPC over standard input and output), `src/catalogue.ts` (bots and scenarios), `src/ledger.ts` (reports), `src/lines.ts` (the input, line by line). Standard output carries only messages; anything else goes to standard error.
 - The catalogue says what each result is worth: a scenario without physics has `physics: false`, in its list and in every report, and a bot no simulator has loaded has `waitsFor` and is refused. Neither changes before a run in a real simulator has passed in CI.
+- `choose` in the catalogue decides what may run: a scenario names its bots and its least duration, and anything else is refused before a process starts.
+- An input line is at most 64 KiB. An id in use is refused without naming it as the answer's id, for the client would take that for the answer of the first call.
 - A report is a file named by the SHA-256 of its bytes. It holds no time and no run number, so the same request gives the same hash.
 - The SDK of MCP is for the tests only: they talk to the server through its client. It ships an HTTP server, so `src/` never imports it.
 

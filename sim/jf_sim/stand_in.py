@@ -13,6 +13,8 @@ PROGRESS_EVERY = 100
 
 def simulate(request: dict, stopping: Callable[[], bool]) -> Iterator[dict]:
     """Yield progress messages and one report; return early, without a report, when asked to stop."""
+    if request["bot"] != "stand-in":
+        raise ValueError(f"The stand-in runs no bot called {request['bot']}. Use stand-in.")
     if request["scenario"] != "stand-in":
         raise ValueError(f"There is no scenario called {request['scenario']}. Use stand-in.")
     rate = random.Random(request["seed"]).uniform(0.5, 1.5)  # noqa: S311 - a repeatable run, not a secret
@@ -27,6 +29,8 @@ def simulate(request: dict, stopping: Callable[[], bool]) -> Iterator[dict]:
     yield {
         "type": "report",
         "run": request["run"],
+        # Its own name and not the one it was asked for: a report names what ran.
+        "bot": "stand-in",
         "simulator": "stand-in",
         "scenario": request["scenario"],
         "seed": request["seed"],

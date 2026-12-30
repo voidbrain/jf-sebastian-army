@@ -1,18 +1,16 @@
 // The MCP server: four tools, simulation only. `node src/mcp.ts <folder for the reports>` speaks JSON-RPC 2.0 over
 // standard input and output, one message per line. A cancelled call, or the end of the input, stops its simulation.
 import { randomUUID } from 'node:crypto';
-import { createInterface } from 'node:readline';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { BridgeError, runSimulation } from './bridge.ts';
-import { BOTS, SCENARIOS } from './catalogue.ts';
+import { BOTS, choose, Refusal, SCENARIOS } from './catalogue.ts';
 import { keepReport, readReport } from './ledger.ts';
+import { readLines } from './lines.ts';
 
+const MAX_LINE_BYTES = 64 * 1024;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const ONLY_SIMULATES =
   'This project only simulates. It cannot reach a real robot, and no setting of this tool changes that.';
-
-/** A refusal in words for the one who asked. */
-class Refusal extends Error {}
 
 interface RunArguments {
   bot: string;
@@ -50,23 +48,19 @@ let running = false;
 
 async function runScenario(args: RunArguments, signal: AbortSignal) {
   if (args.on !== undefined && args.on !== 'simulation') throw new Refusal(ONLY_SIMULATES);
-  const bot = BOTS.find(({ id }) => id === args.bot);
-  if (!bot) throw new Refusal(`There is no bot called ${args.bot}. list_bots names them.`);
-  const scenario = SCENARIOS.find(({ id }) => id === args.scenario);
-  if (!scenario) throw new Refusal(`There is no scenario called ${args.scenario}. list_scenarios names them.`);
-  if (bot.waitsFor) throw new Refusal(`${bot.id} cannot be simulated: ${bot.waitsFor}.`);
-  if (running) throw new Refusal('Another simulation is running. Wait for its report, or cancel it.');
   const { seed, durationS = 30 } = args;
-  const { simulator, physics } = scenario;
+  const { id: scenario, simulator, physics } = choose(args.bot, args.scenario, durationS);
+  if (running) throw new Refusal('Another simulation is running. Wait for its report, or cancel it.');
   running = true;
   try {
     const result = await runSimulation(
-      { run: randomUUID(), simulator, scenario: scenario.id, seed, durationS },
+      { run: randomUUID(), bot: args.bot, simulator, scenario, seed, durationS },
       { signal },
     );
     if (result.outcome === 'stopped') return undefined;
-    const { passed, measures } = result.report;
-    const report = { bot: bot.id, scenario: scenario.id, simulator, physics, seed, durationS, passed, measures };
+    // The bot is the one the simulation says it ran.
+    const { bot, passed, measures } = result.report;
+    const report = { bot, scenario, simulator, physics, seed, durationS, passed, measures };
     return { hash: keepReport(folder!, report), report };
   } finally {
     running = false;
@@ -104,7 +98,12 @@ const TOOLS: Tool[] = [
         bot: { type: 'string', description: 'An id of list_bots' },
         scenario: { type: 'string', description: 'An id of list_scenarios' },
         seed: { type: 'integer', minimum: 0, maximum: 2147483647, description: 'Which of the varied runs' },
-        durationS: { type: 'number', exclusiveMinimum: 0, maximum: 3600, description: 'Simulated seconds; 30' },
+        durationS: {
+          type: 'number',
+          exclusiveMinimum: 0,
+          maximum: 3600,
+          description: 'Simulated seconds; 30 when left out',
+        },
         on: { type: 'string', description: '"simulation", also when left out. Anything else is refused.' },
       },
       ['bot', 'scenario', 'seed'],
@@ -132,6 +131,8 @@ interface Message {
 
 const calls = new Map<string | number, AbortController>();
 const send = (message: object) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
+
+const refuse = (message: string) => send({ id: null, error: { code: -32600, message } });
 
 async function callTool(id: string | number, tool: Tool, args: unknown) {
   const check = checks.get(tool.name)!;
@@ -162,6 +163,9 @@ function receive(line: string) {
   if (method === 'notifications/cancelled') return calls.get(params?.requestId ?? '')?.abort();
   // Other notifications, and answers to questions this server never asks.
   if (id === undefined || !method) return;
+  if (calls.has(id))
+    // Without the id: the answer would pass for that of the first call.
+    return refuse(`The id ${id} belongs to a call that has not ended.`);
   if (method === 'ping') return send({ id, result: {} });
   if (method === 'tools/list')
     return send({ id, result: { tools: TOOLS.map(({ call: _call, ...listed }) => listed) } });
@@ -183,7 +187,6 @@ function receive(line: string) {
   void callTool(id, tool, params?.arguments ?? {});
 }
 
-createInterface({ input: process.stdin })
-  .on('line', receive)
-  // The client is gone: its simulations stop, and Node ends once they have.
-  .on('close', () => calls.forEach((stop) => stop.abort()));
+readLines(process.stdin, MAX_LINE_BYTES, receive, () => refuse(`A line is longer than ${MAX_LINE_BYTES} bytes.`));
+// The client is gone: its simulations stop, and Node ends once they have.
+process.stdin.on('end', () => calls.forEach((stop) => stop.abort()));

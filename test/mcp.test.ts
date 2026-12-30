@@ -271,6 +271,8 @@ test('an id in use is refused, and cancelling it still stops the first call', as
       id: null,
       error: { code: -32600, message: 'The id 1 belongs to a call that has not ended.' },
     });
+    write({ id: 1, method: 'ping' });
+    assert.equal((await next()).id, null);
     write({ method: 'notifications/cancelled', params: { requestId: 1 } });
     let answer;
     let id = 2;
