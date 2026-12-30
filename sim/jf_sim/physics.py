@@ -109,7 +109,7 @@ class Simulation:
 
     @property
     def moment(self) -> Moment:
-        x, y, z = (float(value) for value in self.data.xipos[self._root])
+        x, y, z = (float(value) for value in self._body)
         # How far its left side is up.
         roll = math.asin(max(-1.0, min(1.0, float(self.data.xmat[self._root][7]))))
         return Moment(self.time_s, x, y, z, self.tilt_rad, roll)
@@ -120,9 +120,14 @@ class Simulation:
         return round(self.data.time, 6)
 
     @property
+    def _body(self):
+        """The middle of its shape: the weight inside it sits elsewhere in every run."""
+        return self.data.geom(self.robot.root.id).xpos
+
+    @property
     def height_m(self) -> float:
         """Of the centre of the body above the floor."""
-        return float(self.data.xipos[self._root][2])
+        return float(self._body[2])
 
     @property
     def tilt_rad(self) -> float:
