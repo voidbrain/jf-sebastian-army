@@ -166,9 +166,10 @@ test('endless output is refused, and its process is gone', async () => {
   await assert.rejects(
     misbehave(`while True: ${sendsItsPid}`, {
       onProgress: ({ simulatedS }) => (pid = simulatedS),
-      limits: { outputBytes: 10_000 },
+      // More than a pipe gives at once (64 KiB): the first messages are read before the limit is passed.
+      limits: { outputBytes: 200_000 },
     }),
-    refuses('size', /more than 10000 bytes/),
+    refuses('size', /more than 200000 bytes/),
   );
   assert.ok(pid > 0);
   assert.equal(alive(pid), false);

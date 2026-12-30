@@ -1,12 +1,17 @@
 """From a design to the robot a simulator will be given."""
 
+import json
 import math
+import re
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
 from jf_sim.invented import WHEEL_RADIUS, design
 from jf_sim.robot import Robot, Wheel, read_robot
+
+SCHEMAS = Path(__file__).parents[2] / "schema"
 
 
 def robot() -> Robot:
@@ -55,6 +60,11 @@ def test_the_sensors_sit_where_the_design_puts_them():
         assert sensor.part == "body"
         assert list(sensor.position_m) == drawn[sensor.id]["positionM"]
         assert math.hypot(*sensor.direction) == pytest.approx(1)
+    looks = {sensor.id: sensor.direction for sensor in robot().sensors}
+    assert looks["imu"] == (1, 0, 0)
+    # Both eyes look ahead, the left one a little to the left.
+    assert looks["left-eye"] == pytest.approx((0.957826, 0.287348, 0), abs=1e-6)
+    assert looks["right-eye"] == pytest.approx((0.957826, -0.287348, 0), abs=1e-6)
 
 
 def unmirrored(robot: Robot) -> list[str]:
@@ -162,6 +172,23 @@ def put(kind: str, index: int, field: str, value: object):
             "The part body has an inertia no solid can have.",
         ),
         (put("parts", 0, "massKg", math.nan), "The design holds a number that is not finite."),
+        # The solid of [1, 1, 3, 0, 0, 0], turned by 45 degrees about y.
+        (
+            put("parts", 0, "inertiaKgM2", [2, 1, 2, 0, 1, 0]),
+            "The part body has an inertia no solid can have.",
+        ),
+        (put("parts", 0, "massKg", 1e200), "The part body, massKg: 1e+200 is greater than"),
+        (
+            put("parts", 0, "inertiaKgM2", [1e200, 1e200, 1e200, 0, 0, 0]),
+            "The part body, inertiaKgM2, 0: 1e+200",
+        ),
+        (put("joints", 1, "axis", [0, 10**400, 0]), "The joint left-knee, axis, 1: "),
+        (put("joints", 1, "axis", [0, 10**5000, 0]), "The design holds a number too long to read."),
+        (
+            put("joints", 1, "angleRad", [0.5, -0.5]),
+            "The joint left-knee has its angles reversed: 0.5, then -0.5.",
+        ),
+        (put("parts", 0, "id", "body\n"), "The part number 1, id: 'body\\n' does not match"),
         (put("parts", 0, "colour", "red"), "The part body: Additional properties are not allowed"),
         (lambda design: design.pop("sensors"), "The design: 'sensors' is a required property."),
     ],
@@ -172,3 +199,59 @@ def test_a_wrong_design_is_refused_by_name(change, words):
     with pytest.raises(ValueError) as refusal:
         read_robot(wrong)
     assert words in str(refusal.value)
+
+
+@pytest.mark.parametrize("depth", [100, 1_000, 10_000, 100_000])
+def test_a_design_nested_deeply_is_refused_in_few_words(depth):
+    nested: list = []
+    for _ in range(depth):
+        nested = [nested]
+    wrong = design()
+    wrong["joints"][1]["axis"] = nested
+    with pytest.raises(ValueError) as refusal:
+        read_robot(wrong)
+    assert len(str(refusal.value)) < 500
+
+
+def test_too_much_is_refused_without_repeating_it():
+    wrong = design()
+    wrong["parts"] *= 20
+    with pytest.raises(ValueError) as refusal:
+        read_robot(wrong)
+    assert str(refusal.value) == "The design, parts: there are 140, and 100 is the most."
+    wrong["name"] = "a" * 1_000_000
+    with pytest.raises(ValueError, match=r"^The design is larger than 256 KiB\.$"):
+        read_robot(wrong)
+    wrong = design()
+    wrong["parts"][0]["x" * 100_000] = 1
+    with pytest.raises(ValueError, match="^The part body: ") as refusal:
+        read_robot(wrong)
+    assert len(str(refusal.value)) < 500
+
+
+def test_a_flat_plate_is_a_solid_at_any_angle():
+    # The thinnest there is: one moment is the sum of the other two, and rounding may not refuse it.
+    for degrees in range(0, 180, 7):
+        cos, sin = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+        xx, zz = 1e-5 * (cos * cos + 3 * sin * sin), 1e-5 * (sin * sin + 3 * cos * cos)
+        flat = design()
+        flat["parts"][0]["inertiaKgM2"] = [xx, 2e-5, zz, 0, 2e-5 * sin * cos, 0]
+        assert read_robot(flat).root.inertia_kg_m2[1] == 2e-5
+
+
+def patterns(node: object):
+    """Every pattern of a schema."""
+    if isinstance(node, dict):
+        if isinstance(node.get("pattern"), str):
+            yield node["pattern"]
+        node = list(node.values())
+    if isinstance(node, list):
+        for value in node:
+            yield from patterns(value)
+
+
+def test_no_name_in_any_schema_may_end_in_a_new_line():
+    found = [p for file in SCHEMAS.glob("*.json") for p in patterns(json.loads(file.read_text("utf-8")))]
+    assert len(found) >= 3
+    # Python lets `$` match before a last new line; Node does not.
+    assert [p for p in found if not re.search(p, "run-1") or re.search(p, "run-1\n")] == []

@@ -9,9 +9,11 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 SCHEMA = json.loads((Path(__file__).parents[2] / "schema" / "robot-design.schema.json").read_text("utf-8"))
+MAX_BYTES = 256 * 1024
+MAX_MESSAGE = 300
 
 Vector = tuple[float, float, float]
 
@@ -78,15 +80,16 @@ class Robot:
 def read_robot(design: object) -> Robot:
     """The robot of a design; ValueError says what is wrong and where."""
     try:
-        json.dumps(design, allow_nan=False)
-    except ValueError:
-        # A schema lets NaN pass every limit.
-        raise ValueError("The design holds a number that is not finite.") from None
-    error = min(
-        Draft202012Validator(SCHEMA).iter_errors(design), key=lambda e: list(map(str, e.path)), default=None
-    )
-    if error:
-        raise ValueError(f"{_place(design, list(error.absolute_path))}: {error.message}.")
+        _refuse_no_json(design)
+        error = min(
+            Draft202012Validator(SCHEMA).iter_errors(design),
+            key=lambda e: list(map(str, e.path)),
+            default=None,
+        )
+        if error:
+            raise ValueError(f"{_place(design, list(error.absolute_path))}: {_reason(error)}.")
+    except RecursionError:
+        raise ValueError("The design is nested too deeply.") from None
     parts = {part["id"]: _part(part) for part in _named_once("part", design["parts"])}
     joints = [_joint(joint) for joint in _named_once("joint", design["joints"])]
     sensors = tuple(
@@ -109,13 +112,36 @@ def read_robot(design: object) -> Robot:
     return Robot(design["name"], ordered, tuple(joints), sensors)
 
 
+def _refuse_no_json(design: object) -> None:
+    """What no schema sees: NaN passes every limit, and the size of the whole has none."""
+    try:
+        size = len(json.dumps(design, allow_nan=False))
+    except ValueError as error:
+        # Python writes no whole number of more than 4,300 digits.
+        wrong = "too long to read" if "digits" in str(error) else "that is not finite"
+        raise ValueError(f"The design holds a number {wrong}.") from None
+    if size > MAX_BYTES:
+        raise ValueError(f"The design is larger than {MAX_BYTES // 1024} KiB.")
+
+
+def _reason(error: ValidationError) -> str:
+    """Why the schema refuses it, without repeating more than a few words of what was sent."""
+    if error.validator == "maxItems":
+        return f"there are {len(error.instance)}, and {error.validator_value} is the most"
+    sent = repr(error.instance)
+    message = error.message.replace(sent, sent[:40] + "...") if len(sent) > 60 else error.message
+    return message if len(message) <= MAX_MESSAGE else message[:MAX_MESSAGE] + "..."
+
+
 def _place(design: object, path: list) -> str:
     """`The joint left-knee, speedRadS`: where in the design an error is, in the names of the design."""
     if len(path) < 2:
         return "The design" + "".join(f", {step}" for step in path)
     kind, index, *rest = path
     item = design[kind][index]
-    name = item.get("id", f"number {index + 1}") if isinstance(item, dict) else f"number {index + 1}"
+    name = item.get("id") if isinstance(item, dict) else None
+    if not isinstance(name, str) or len(name) > 64 or not name.isprintable():
+        name = f"number {index + 1}"
     return f"The {kind.removesuffix('s')} {name}" + "".join(f", {step}" for step in rest)
 
 
@@ -135,15 +161,35 @@ def _unit(what: str, vector: list[float]) -> Vector:
     return tuple(value / length for value in vector)
 
 
-def _part(part: dict) -> Part:
-    xx, yy, zz, xy, xz, yz = inertia = part["inertiaKgM2"]
-    # Sylvester's criterion for a positive matrix. And no moment of a solid exceeds the other two together.
-    minors = (
-        xx,
-        xx * yy - xy * xy,
-        xx * (yy * zz - yz * yz) - xy * (xy * zz - yz * xz) + xz * (xy * yz - yy * xz),
+def _is_positive(xx: float, yy: float, zz: float, xy: float, xz: float, yz: float) -> bool:
+    """Whether all three principal values of this matrix are above 0 (Sylvester's criterion)."""
+    return (
+        xx > 0
+        and xx * yy - xy * xy > 0
+        and xx * (yy * zz - yz * yz) - xy * (xy * zz - yz * xz) + xz * (xy * yz - yy * xz) > 0
     )
-    if min(minors) <= 0 or 2 * max(xx, yy, zz) > (xx + yy + zz) * (1 + 1e-9):
+
+
+def _is_of_a_solid(inertia: list[float]) -> bool:
+    """Whether the principal moments are above 0, and none exceeds the other two together.
+
+    The second is asked of the matrix as a whole, for its entries change when the solid is turned: half the
+    sum of the moments, less each principal moment, may not be below 0.
+    """
+    total = sum(inertia[:3])
+    if total <= 0:
+        return False
+    xx, yy, zz, xy, xz, yz = (value / total for value in inertia)
+    # A flat plate reaches the limit; a millionth is left for rounding.
+    half = 0.5 + 1e-6
+    return _is_positive(xx, yy, zz, xy, xz, yz) and _is_positive(
+        half - xx, half - yy, half - zz, -xy, -xz, -yz
+    )
+
+
+def _part(part: dict) -> Part:
+    inertia = part["inertiaKgM2"]
+    if not _is_of_a_solid(inertia):
         raise ValueError(f"The part {part['id']} has an inertia no solid can have.")
     shape = part["shape"]
     form = (
@@ -156,6 +202,8 @@ def _part(part: dict) -> Part:
 
 def _joint(joint: dict) -> Joint:
     angle = None if joint["angleRad"] == "free" else tuple(joint["angleRad"])
+    if angle and angle[0] > angle[1]:
+        raise ValueError(f"The joint {joint['id']} has its angles reversed: {angle[0]}, then {angle[1]}.")
     if angle and not angle[0] <= 0 <= angle[1]:
         raise ValueError(f"The joint {joint['id']} cannot stand as drawn: 0 is outside its angles.")
     if angle and angle[0] == angle[1]:
