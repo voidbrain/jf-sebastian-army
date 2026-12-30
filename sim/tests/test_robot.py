@@ -255,3 +255,39 @@ def test_no_name_in_any_schema_may_end_in_a_new_line():
     assert len(found) >= 3
     # Python lets `$` match before a last new line; Node does not.
     assert [p for p in found if not re.search(p, "run-1") or re.search(p, "run-1\n")] == []
+
+
+def with_inertia(inertia: list[float]) -> dict:
+    changed = design()
+    changed["parts"][0]["inertiaKgM2"] = inertia
+    return changed
+
+
+def test_a_flat_plate_written_with_six_digits_is_a_solid():
+    # A plate exactly on the limit; writing it with six digits puts it a little beyond.
+    read_robot(with_inertia([0.000385728, 0.00100205, 0.00124185, 0.000112746, -0.000118712, 0.000145885]))
+
+
+def test_no_more_is_forgiven_than_six_digits_need():
+    # Beyond the limit by 20 millionths of the sum of the moments: four times what is forgiven.
+    with pytest.raises(ValueError, match="no solid can have"):
+        read_robot(with_inertia([0.24999, 0.24999, 0.50002, 0, 0, 0]))
+
+
+def test_an_inertia_that_misses_by_its_rounding_is_told_so():
+    # The same kind of plate, written with three digits.
+    with pytest.raises(ValueError) as refusal:
+        read_robot(with_inertia([0.00068, 0.00037, 0.00051, 0.000116, -8.8e-05, -0.000129]))
+    assert str(refusal.value) == (
+        "The part body has an inertia no solid can have, but it misses by little. "
+        "If it was rounded, write at least 6 significant digits."
+    )
+    with pytest.raises(ValueError, match=r"no solid can have\.$"):
+        read_robot(with_inertia([1, 1, 3, 0, 0, 0]))
+
+
+def test_the_form_of_a_design_says_how_many_digits_an_inertia_needs():
+    form = json.loads((SCHEMAS / "robot-design.schema.json").read_text("utf-8"))
+    assert (
+        "at least 6 significant digits" in form["$defs"]["part"]["properties"]["inertiaKgM2"]["description"]
+    )

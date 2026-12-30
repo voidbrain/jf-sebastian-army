@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "reviewed": "2026-12-30T03:19:07.571Z",
+  "inputs": {
+    "AGENTS.md": "27a380430454df28382eb8783ac693c91afa6021e50f1ca3fe967ce6cc0d2b8a",
+    "docs/agents/areas.md": "7b4d894f8ff6e776f2d968edffe1a7d4bc241b521a442ed32a4251b16b96a82a"
+  },
+  "measurements": {
+    "samples": 0,
+    "latestAt": null,
+    "operations": {
+      "adoption": {
+        "samples": 0,
+        "durationMs": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "conflicts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "unnecessaryPrompts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "repeatedContextLoads": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        }
+      },
+      "reconciliation": {
+        "samples": 0,
+        "durationMs": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "conflicts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "unnecessaryPrompts": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        },
+        "repeatedContextLoads": {
+          "observed": 0,
+          "missing": 0,
+          "median": null
+        }
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "kind": "none",
+      "disposition": "no-change",
+      "target": "F-004",
+      "evidence": "A new area section on the MCP server and one row and one phrase of AGENTS.md; each rule has its answer in docs/rules-enforced.json. The shared rules are unchanged."
+    }
+  ]
+}

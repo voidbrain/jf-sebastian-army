@@ -5,7 +5,7 @@ The project is **👺 J. F. Sebastian Army**: simulate the bots first, then cont
 ### Architecture
 
 - **No real robot is ever driven by this code.** Nothing here opens a link to a machine: no radio, serial port, Bluetooth, network or GPIO. `npm run check:simulation-only` holds the imports of `src/` and `sim/` and the dependencies they ship with to a short list of allowed ones. Only the owner's yes to phase 2, with its four gates built, changes this rule. <!-- project -->
-- Two parts, one bridge: `src/` is Node 24 TypeScript (the bridge; later the MCP server and the gates), `sim/` is Python (models, worlds, controllers). They meet only in `src/worker-process.ts` and `sim/jf_sim/worker.py`: one Python process per run, one JSON message per line, every message checked on both sides against `schema/run-messages.schema.json`. <!-- project -->
+- Two parts, one bridge: `src/` is Node 24 TypeScript (the bridge, the MCP server; later the gates), `sim/` is Python (models, worlds, controllers). They meet only in `src/worker-process.ts` and `sim/jf_sim/worker.py`: one Python process per run, one JSON message per line, every message checked on both sides against `schema/run-messages.schema.json`. <!-- project -->
 - A simulation is a pure function of its request: the same request, seed included, gives the same report. <!-- project -->
 - Units are SI (metres, seconds, kilograms, radians), z is up; a field name ends with its unit when it is not obvious (`durationS`). <!-- project -->
 
@@ -104,6 +104,7 @@ Before changing an area, read its section in [docs/agents/areas.md](docs/agents/
 |---|---|
 | Bridge | One worker per run, limits, stop, the schema |
 | Simulation | Python under `sim/`, models, worlds, controllers |
+| MCP server | Tools |
 | Real robots | What stays closed until phase 2, and the four gates |
 
 ## Privacy

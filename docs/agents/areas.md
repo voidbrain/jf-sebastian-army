@@ -20,6 +20,13 @@ Detailed rules and lessons for each part of the project, kept out of AGENTS.md s
 - `sim/jf_sim/stand_in.py` is not physics. It goes when the first MuJoCo run exists.
 - The tuned values a blueprint cannot know (motor curves, friction, sensor noise) will sit in one reviewed file beside the generated model.
 
+## MCP server
+
+- Code: `src/mcp.ts` (JSON-RPC over standard input and output), `src/catalogue.ts` (bots and scenarios), `src/ledger.ts` (reports). Standard output carries only messages; anything else goes to standard error.
+- The catalogue says what each result is worth: a scenario without physics has `physics: false`, in its list and in every report, and a bot no simulator has loaded has `waitsFor` and is refused. Neither changes before a run in a real simulator has passed in CI.
+- A report is a file named by the SHA-256 of its bytes. It holds no time and no run number, so the same request gives the same hash.
+- The SDK of MCP is for the tests only: they talk to the server through its client. It ships an HTTP server, so `src/` never imports it.
+
 ## Real robots
 
 - Phase 2 opens this area, with the owner's yes. Until then `check:simulation-only` keeps it closed.

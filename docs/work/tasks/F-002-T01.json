@@ -4,7 +4,7 @@
   "parent": "F-002",
   "title": "The robot between design and simulator: bodies, six joints, motors, sensors",
   "goal": "One description from which a MuJoCo model, and later a Gazebo one, is written",
-  "status": "implemented",
+  "status": "verified",
   "acceptance": [
     "An invented design gives a body, two upper legs, two lower legs and two wheels, joined by hip, knee and wheel joints",
     "Each joint has its limits of angle (none for a wheel), speed and force; a design without one is refused by name",
@@ -31,10 +31,10 @@
   ],
   "effort": {
     "size": "small",
-    "estimate": "0.25 h of agent time",
-    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. The plan had 2 h for two wheel joints; four more joints, their limits and the mirrored legs add 1 h. What remains is the check by someone who did not build it.",
+    "estimate": "0 remaining",
+    "basis": "An estimate of 2026-12-30 at agent speed, not a measurement. The plan had 2 h for two wheel joints; four more joints, their limits and the mirrored legs add 1 h. Verified 2026-12-30 by a reader who did not build it.",
     "reviewed": "2026-12-30",
-    "agentHours": 0.25,
+    "agentHours": 0,
     "baselineAgentHours": 3
   },
   "category": "code",
@@ -45,6 +45,16 @@
     {
       "pr": 4,
       "note": "implemented"
+    },
+    {
+      "pr": 5,
+      "note": "later points of the reader"
+    }
+  ],
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "text": "The independent reader, on 4a2a93db2 (pull request #4): verified. The rule on inertia gave no wrong answer for 300,000 random solids; the form of a design is read, and a wrong one refused, correctly. No simulator has loaded the robot."
     }
   ]
 }

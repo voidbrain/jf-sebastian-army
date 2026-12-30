@@ -1,0 +1,243 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+const root = path.join(import.meta.dirname, '..');
+const run = { bot: 'stand-in', scenario: 'stand-in', seed: 7 };
+
+interface Kept {
+  hash: string;
+  report: { passed: boolean; physics: boolean; measures: Record<string, number> };
+}
+
+/** The server as a program of its own, and the official client that talks to it. */
+async function connect(t: TestContext) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'jf-reports-'));
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: ['src/mcp.ts', folder],
+    cwd: root,
+    // So that the coverage counts what runs in the server.
+    env: { ...getDefaultEnvironment(), NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE ?? '' },
+  });
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  await client.connect(transport);
+  t.after(async () => {
+    await client.close();
+    rmSync(folder, { recursive: true });
+  });
+  const call = async <Answer>(name: string, args: object = {}) => {
+    const answer = await client.callTool({ name, arguments: { ...args } });
+    assert.ok(!answer.isError, JSON.stringify(answer.content));
+    assert.deepEqual(JSON.parse((answer.content as { text: string }[])[0]!.text), answer.structuredContent);
+    return answer.structuredContent as Answer;
+  };
+  const refusal = async (name: string, args: object) => {
+    const answer = await client.callTool({ name, arguments: { ...args } });
+    assert.equal(answer.isError, true);
+    return (answer.content as { text: string }[])[0]!.text;
+  };
+  return { client, transport, folder, call, refusal, reports: () => readdirSync(folder) };
+}
+
+const python = (code: string) =>
+  execFileSync(path.join(root, 'sim/.venv/bin/python'), ['-c', code], {
+    cwd: path.join(root, 'sim'),
+    encoding: 'utf8',
+  });
+
+test('there are four tools, and only one of them does more than read', async (t) => {
+  const { client } = await connect(t);
+  const { tools } = await client.listTools();
+  assert.deepEqual(
+    tools.map(({ name, annotations }) => [name, annotations?.readOnlyHint]),
+    [
+      ['list_bots', true],
+      ['list_scenarios', true],
+      ['run_scenario', false],
+      ['run_report', true],
+    ],
+  );
+  assert.match(client.getInstructions()!, /only simulates/);
+});
+
+test('the lists say which bot waits, and that the stand-in is not physics', async (t) => {
+  const { call } = await connect(t);
+  const { bots } = await call<{ bots: { id: string; waitsFor?: string }[] }>('list_bots');
+  assert.deepEqual(
+    bots.map(({ id, waitsFor }) => [id, waitsFor]),
+    [
+      ['stand-in', undefined],
+      ['invented-balancer', 'no simulator has loaded its model yet'],
+    ],
+  );
+  assert.equal(python('from jf_sim.invented import design; print(design()["name"])').trim(), bots[1]!.id);
+  const { scenarios } = await call<{ scenarios: { id: string; physics: boolean }[] }>('list_scenarios');
+  assert.deepEqual(
+    scenarios.map(({ id, physics }) => [id, physics]),
+    [['stand-in', false]],
+  );
+});
+
+test('every scenario runs, and its report is read again by its hash', async (t) => {
+  const { call, folder } = await connect(t);
+  const { scenarios } = await call<{ scenarios: { id: string; bots: string[] }[] }>('list_scenarios');
+  for (const { id, bots } of scenarios)
+    for (const bot of bots) {
+      const kept = await call<Kept>('run_scenario', { bot, scenario: id, seed: 7, durationS: 5 });
+      const { measures, ...report } = kept.report;
+      assert.deepEqual(report, {
+        bot,
+        scenario: id,
+        simulator: 'stand-in',
+        physics: false,
+        seed: 7,
+        durationS: 5,
+        passed: true,
+      });
+      assert.ok(measures.finalTiltRad! > 0);
+      const bytes = readFileSync(path.join(folder, `${kept.hash}.json`));
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), kept.hash);
+      assert.deepEqual(await call('run_report', { hash: kept.hash }), kept);
+    }
+});
+
+test('the same request gives the same hash, another seed another one', async (t) => {
+  const { call, reports } = await connect(t);
+  const first = await call<Kept>('run_scenario', run);
+  const again = await call<Kept>('run_scenario', { ...run, on: 'simulation', durationS: 30 });
+  const other = await call<Kept>('run_scenario', { ...run, seed: 8 });
+  assert.equal(again.hash, first.hash);
+  assert.notEqual(other.hash, first.hash);
+  assert.deepEqual(reports().sort(), [`${first.hash}.json`, `${other.hash}.json`].sort());
+});
+
+test('a real robot is refused in words that say so, and nothing runs', async (t) => {
+  const { refusal, reports } = await connect(t);
+  for (const on of ['real', 'robot', 'hardware', ''])
+    assert.match(await refusal('run_scenario', { ...run, on }), /only simulates\. It cannot reach a real robot/);
+  assert.deepEqual(reports(), []);
+});
+
+test('what is not there, cannot run or is asked wrongly is refused by name', async (t) => {
+  const { client, refusal, reports } = await connect(t);
+  const wrong: [object, RegExp][] = [
+    [{ ...run, bot: 'invented-balancer' }, /invented-balancer cannot be simulated: no simulator has loaded its model/],
+    [{ ...run, bot: 'tail' }, /no bot called tail/],
+    [{ ...run, scenario: 'moon' }, /no scenario called moon/],
+    [{ ...run, seed: -1 }, /it\/seed must be >= 0/],
+    [{ ...run, durationS: 4000 }, /it\/durationS must be <= 3600/],
+    [{ ...run, port: 'x' }, /must NOT have additional properties/],
+    [{ bot: 'stand-in', scenario: 'stand-in' }, /'seed'/],
+  ];
+  for (const [args, words] of wrong) assert.match(await refusal('run_scenario', args), words);
+  assert.match(await refusal('run_report', { hash: '0'.repeat(64) }), /There is no report 0{64}/);
+  assert.match(await refusal('run_report', { hash: '../../package' }), /it\/hash must match pattern/);
+  await assert.rejects(client.callTool({ name: 'drive_robot', arguments: {} }), /There is no tool drive_robot/);
+  assert.deepEqual(reports(), []);
+});
+
+test('a report that was changed is not given back as the one that was kept', async (t) => {
+  const { call, refusal, folder } = await connect(t);
+  const { hash } = await call<Kept>('run_scenario', run);
+  const file = path.join(folder, `${hash}.json`);
+  writeFileSync(file, readFileSync(file, 'utf8').replace('"physics": false', '"physics": true'));
+  assert.match(await refusal('run_report', { hash }), /was changed after it was kept/);
+});
+
+test('one simulation at a time; a cancelled one stops, leaves no report and makes room', async (t) => {
+  const { client, call, refusal, reports } = await connect(t);
+  const cancel = new AbortController();
+  const long = client.callTool({ name: 'run_scenario', arguments: { ...run, seed: 1, durationS: 3600 } }, undefined, {
+    signal: cancel.signal,
+  });
+  long.catch(() => {});
+  assert.match(await refusal('run_scenario', run), /Another simulation is running/);
+  cancel.abort('enough');
+  await assert.rejects(long);
+  // The room is free only once the process has ended.
+  let kept: Kept | undefined;
+  for (const until = Date.now() + 10_000; !kept && Date.now() < until;)
+    kept = await call<Kept>('run_scenario', run).catch(() => undefined);
+  assert.deepEqual(reports(), [`${kept!.hash}.json`]);
+});
+
+test('a client that closes leaves no server and no report', async (t) => {
+  const { client, transport, reports } = await connect(t);
+  const pid = transport.pid!;
+  const long = client.callTool({ name: 'run_scenario', arguments: { ...run, durationS: 3600 } });
+  long.catch(() => {});
+  await client.ping();
+  await client.close();
+  await assert.rejects(long);
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  assert.deepEqual(reports(), []);
+});
+
+/** What the server answers to these lines, and how it ends. */
+async function say(args: string[], lines: string[]) {
+  const server = spawn(process.execPath, ['src/mcp.ts', ...args], { cwd: root });
+  let out = '';
+  let err = '';
+  server.stdout.on('data', (chunk) => (out += chunk));
+  server.stderr.on('data', (chunk) => (err += chunk));
+  server.stdin.end(lines.map((line) => `${line}\n`).join(''));
+  const code = await new Promise((done) => server.on('close', done));
+  return {
+    code,
+    err,
+    answers: out
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line)),
+  };
+}
+
+test('a broken line and an unknown method get an error, a notification gets nothing', async () => {
+  const { code, answers } = await say(
+    ['unused'],
+    [
+      'not json',
+      'null',
+      '{"jsonrpc":"2.0","method":"notifications/initialized"}',
+      '{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":9}}',
+      '{"jsonrpc":"2.0","id":1,"method":"resources/list"}',
+      '{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"1999-01-01"}}',
+    ],
+  );
+  assert.equal(code, 0);
+  assert.deepEqual(
+    answers.map(({ id, error }) => [id, error?.code]),
+    [
+      [null, -32700],
+      [1, -32601],
+      [2, undefined],
+    ],
+  );
+  assert.equal(answers[2].result.protocolVersion, '2025-11-25');
+});
+
+test('at the end of its input the server stops its simulation and ends by itself', async () => {
+  const args = { ...run, durationS: 3600 };
+  const params = { name: 'run_scenario', arguments: args };
+  const { code, answers } = await say(
+    ['unused'],
+    [JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params })],
+  );
+  // Killed, it would have no code; it waits for the end of the simulation, which leaves no answer.
+  assert.equal(code, 0);
+  assert.deepEqual(answers, []);
+  assert.equal(existsSync(path.join(root, 'unused')), false);
+});
+
+test('without a folder for the reports it does not start', async () => {
+  const { code, err } = await say([], []);
+  assert.equal(code, 2);
+  assert.match(err, /Say where the reports are kept/);
+});
