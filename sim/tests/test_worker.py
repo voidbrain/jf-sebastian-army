@@ -10,7 +10,14 @@ import pytest
 from jf_sim.stand_in import simulate
 
 SIM = Path(__file__).parents[1]
-REQUEST = {"type": "run", "run": "run-1", "scenario": "stand-in", "seed": 7, "durationS": 1}
+REQUEST = {
+    "type": "run",
+    "run": "run-1",
+    "simulator": "stand-in",
+    "scenario": "stand-in",
+    "seed": 7,
+    "durationS": 1,
+}
 
 
 def work(lines: str, simulation: str | None = None) -> tuple[int, list[dict], str]:

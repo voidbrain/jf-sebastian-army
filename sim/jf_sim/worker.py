@@ -23,6 +23,7 @@ MAX_REQUEST_BYTES = 64 * 1024
 GRACE_S = 5
 
 Simulate = Callable[[dict, Callable[[], bool]], Iterator[dict]]
+SIMULATORS: dict[str, Simulate] = {"stand-in": stand_in.simulate}
 
 
 def check(direction: str, message: object) -> None:
@@ -48,8 +49,8 @@ def read_message(source: BinaryIO) -> dict | None:
     return message
 
 
-def answer(simulate: Simulate) -> int:
-    """Serve one run and return the exit code."""
+def answer(simulate: Simulate | None) -> int:
+    """Serve one run, by the simulator the request names unless a test gives another, and return the exit code."""
     # The real output is for messages alone: whatever a library prints goes to standard error.
     output = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)
@@ -77,6 +78,7 @@ def answer(simulate: Simulate) -> int:
         if request is None or request["type"] != "run":
             raise ValueError("The first message must be a run request.")
         threading.Thread(target=wait_for_stop, daemon=True).start()
+        simulate = simulate or SIMULATORS[request["simulator"]]
         reported = False
         for message in simulate(request, stopping.is_set):
             send(message)
@@ -93,7 +95,7 @@ def answer(simulate: Simulate) -> int:
     return 0
 
 
-def main(simulate: Simulate = stand_in.simulate) -> NoReturn:
+def main(simulate: Simulate | None = None) -> NoReturn:
     code = answer(simulate)
     # Not sys.exit: the thread that waits for a stop may still hold standard input, and Python aborts over it.
     sys.stderr.flush()
