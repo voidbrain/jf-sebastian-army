@@ -14,7 +14,15 @@ const run = { bot: 'stand-in', scenario: 'stand-in', seed: 7 };
 
 interface Kept {
   hash: string;
-  report: { passed: boolean; physics: boolean; measures: Record<string, number> };
+  report: {
+    passed: boolean;
+    physics: boolean;
+    durationS: number;
+    controller?: string;
+    versions?: Record<string, string>;
+    why?: string;
+    measures: Record<string, number>;
+  };
 }
 
 /** The server as a program of its own, and the official client that talks to it. */
@@ -83,6 +91,9 @@ test('the lists say what runs in which bot, and that the stand-in is not physics
     [
       ['stand-in', false, ['stand-in']],
       ['motors-off', true, ['invented-balancer']],
+      ['balance', true, ['invented-balancer']],
+      ['route', true, ['invented-balancer']],
+      ['ramp', true, ['invented-balancer']],
     ],
   );
 });
@@ -94,15 +105,19 @@ test('every scenario runs, and its report is read again by its hash', async (t) 
   }>('list_scenarios');
   for (const { id, bots, simulator, physics } of scenarios)
     for (const bot of bots) {
-      const kept = await call<Kept>('run_scenario', { bot, scenario: id, seed: 7, durationS: 5 });
-      const { measures, ...report } = kept.report;
+      const kept = await call<Kept>('run_scenario', { bot, scenario: id, seed: 7 });
+      const { measures, versions, controller, durationS, ...report } = kept.report;
+      assert.equal(controller, { 'stand-in': undefined, 'motors-off': 'idle' }[id] ?? 'stage-1');
+      assert.equal(durationS, id === 'route' ? 60 : 30);
+      if (physics)
+        for (const name of ['model', 'controller', 'scenario', 'code'])
+          assert.match(versions![name]!, /^[0-9a-f]{64}$/);
       assert.deepEqual(report, {
         bot,
         scenario: id,
         simulator,
         physics,
         seed: 7,
-        durationS: 5,
         passed: true,
       });
       assert.ok(measures.finalTiltRad! > 0);
@@ -110,6 +125,19 @@ test('every scenario runs, and its report is read again by its hash', async (t) 
       assert.equal(createHash('sha256').update(bytes).digest('hex'), kept.hash);
       assert.deepEqual(await call('run_report', { hash: kept.hash }), kept);
     }
+});
+
+test('a controller that does nothing fails the balance, and the report says why', async (t) => {
+  const { call } = await connect(t);
+  const { report } = await call<Kept>('run_scenario', {
+    bot: 'invented-balancer',
+    scenario: 'balance',
+    seed: 7,
+    controller: 'idle',
+  });
+  assert.equal(report.controller, 'idle');
+  assert.equal(report.passed, false);
+  assert.match(report.why!, /^It ended after /);
 });
 
 test('the same request gives the same hash, another seed another one', async (t) => {
@@ -136,6 +164,9 @@ test('what is not there, cannot run or is asked wrongly is refused by name', asy
     [{ ...run, bot: 'tail' }, /no bot called tail/],
     [{ ...run, scenario: 'moon' }, /no scenario called moon/],
     [{ ...run, seed: -1 }, /it\/seed must be >= 0/],
+    [{ ...run, controller: 'idle' }, /stand-in has no controller to choose/],
+    [{ ...run, bot: 'invented-balancer', scenario: 'balance', controller: 'pilot' }, /pilot.*stage-1, idle/],
+    [{ ...run, bot: 'invented-balancer', scenario: 'route', durationS: 30 }, /route needs at least 60/],
     [{ ...run, durationS: 0.5 }, /stand-in needs at least 1 simulated second/],
     [{ ...run, durationS: 4000 }, /it\/durationS must be <= 3600/],
     [{ ...run, port: 'x' }, /must NOT have additional properties/],

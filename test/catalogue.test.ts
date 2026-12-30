@@ -13,7 +13,7 @@ const pick =
     choose(bot, name, durationS, bots, [scenario]);
 
 test('a scenario runs the bots it names, for as long as it needs', () => {
-  assert.equal(pick('wheels')(), scenario);
+  assert.deepEqual(pick('wheels')(), { ...scenario, durationS: 60 });
   assert.throws(pick('wings'), { message: 'The scenario route is not for wings. It is for wheels.' });
   assert.throws(pick('tail'), { message: 'There is no bot called tail. list_bots names them.' });
   assert.throws(pick('wheels', 60, 'moon'), {

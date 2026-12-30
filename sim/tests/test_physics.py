@@ -7,11 +7,12 @@ from copy import deepcopy
 import mujoco
 import pytest
 
-from jf_sim import physics, worlds
+from jf_sim import worlds
 from jf_sim.invented import design
-from jf_sim.physics import Simulation
+from jf_sim.physics import Simulation, varied
 from jf_sim.pose import whole
 from jf_sim.robot import Robot, read_robot
+from jf_sim.scenarios import variations
 
 ROBOT = read_robot(design())
 JOINTS = {joint.id: joint for joint in ROBOT.joints}
@@ -49,7 +50,11 @@ def test_with_its_motors_off_it_falls_over():
 
 @pytest.mark.parametrize("seed", range(20))
 def test_no_fall_drives_one_thing_into_another(seed):
-    assert report(seed=seed)["measures"]["deepestM"] < 0.004
+    variation = variations(seed, 1)[0]
+    simulation = Simulation(varied(ROBOT, variation), worlds.flat(0.8 * variation.friction))
+    while simulation.time_s < 3:
+        simulation.step({})
+        assert simulation.deepest_m < 0.004
 
 
 @pytest.mark.parametrize(
@@ -156,42 +161,3 @@ def test_a_motor_without_its_tuned_values_is_refused_by_name():
         ValueError, match="The joint left-hip has the motor steam-engine, and nothing is known of it."
     ):
         Simulation(read_robot(other), worlds.flat())
-
-
-REQUEST = {
-    "run": "run-1",
-    "bot": "invented-balancer",
-    "simulator": "mujoco",
-    "scenario": "motors-off",
-    "seed": 7,
-    "durationS": 3,
-}
-
-
-def report(**changed) -> dict:
-    return list(physics.simulate({**REQUEST, **changed}, lambda: False))[-1]
-
-
-def test_a_run_names_what_ran_and_can_be_repeated():
-    first = report()
-    assert {name: first[name] for name in ("bot", "simulator", "scenario", "seed", "passed")} == {
-        "bot": "invented-balancer",
-        "simulator": "mujoco",
-        "scenario": "motors-off",
-        "seed": 7,
-        "passed": True,
-    }
-    assert first["measures"]["warnings"] == 0
-    assert first == report()
-    assert first["measures"] != report(seed=8)["measures"]
-
-
-def test_a_run_refuses_a_bot_and_a_scenario_it_does_not_know():
-    with pytest.raises(ValueError, match="MuJoCo runs no bot called stand-in"):
-        report(bot="stand-in")
-    with pytest.raises(ValueError, match="There is no scenario called moon"):
-        report(scenario="moon")
-
-
-def test_a_run_ends_without_a_report_when_it_is_stopped():
-    assert list(physics.simulate({**REQUEST, "durationS": 3600}, lambda: True)) == []

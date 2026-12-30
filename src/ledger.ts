@@ -10,7 +10,10 @@ export interface Entry {
   physics: boolean;
   seed: number;
   durationS: number;
+  controller?: string;
+  versions?: Record<string, string>;
   passed: boolean;
+  why?: string;
   measures: Record<string, number>;
 }
 

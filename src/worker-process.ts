@@ -22,6 +22,8 @@ export interface RunRequest {
   /** The same seed gives the same report. */
   seed: number;
   durationS: number;
+  /** Who drives; left out where nothing is driven. */
+  controller?: string;
 }
 
 export interface Progress {
@@ -38,7 +40,12 @@ export interface Report {
   simulator: 'stand-in' | 'mujoco';
   scenario: string;
   seed: number;
+  controller?: string;
+  /** The SHA-256 of model, controller, scenario and code, and the simulator with its version. */
+  versions?: Record<string, string>;
   passed: boolean;
+  /** Why it did not pass. */
+  why?: string;
   measures: Record<string, number>;
 }
 
@@ -66,7 +73,7 @@ interface Limits {
 const LIMITS: Limits = { timeMs: 60_000, graceMs: 2_000, messageBytes: 64 * 1024, outputBytes: 4 * 1024 * 1024 };
 
 /** What an answer repeats of its request. */
-const ASKED = ['run', 'bot', 'simulator', 'scenario', 'seed'] as const;
+const ASKED = ['run', 'bot', 'simulator', 'scenario', 'seed', 'controller'] as const;
 
 /** What went wrong: a limit (time, or the size of one message or of all of them), a wrong message, a failure the simulation reported, or its process. */
 export type BridgeErrorCode = 'request' | 'time' | 'size' | 'message' | 'simulation' | 'process';
@@ -165,7 +172,7 @@ export async function runWorker(args: string[], request: RunRequest, options: Ru
         return fail('message', `The simulation sent a wrong message: ${ajv.errorsText(isFromWorker.errors)}.`);
       if (last) return fail('message', 'The simulation sent a message after its last one.');
       const answered = parsed as Partial<Report>;
-      if (ASKED.some((name) => name in answered && answered[name] !== request[name]))
+      if (ASKED.some((name) => name in answered && request[name] !== undefined && answered[name] !== request[name]))
         return fail('message', 'The simulation answered for another run.');
       if (parsed.type !== 'progress') {
         last = parsed;

@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { BridgeError, runSimulation } from './bridge.ts';
-import { BOTS, choose, Refusal, SCENARIOS } from './catalogue.ts';
+import { BOTS, choose, chooseController, Refusal, SCENARIOS } from './catalogue.ts';
 import { keepReport, readReport } from './ledger.ts';
 import { readLines } from './lines.ts';
 
@@ -17,6 +17,7 @@ interface RunArguments {
   scenario: string;
   seed: number;
   durationS?: number;
+  controller?: string;
   on?: string;
 }
 
@@ -48,19 +49,21 @@ let running = false;
 
 async function runScenario(args: RunArguments, signal: AbortSignal) {
   if (args.on !== undefined && args.on !== 'simulation') throw new Refusal(ONLY_SIMULATES);
-  const { seed, durationS = 30 } = args;
-  const { id: scenario, simulator, physics } = choose(args.bot, args.scenario, durationS);
+  const { seed } = args;
+  const chosen = choose(args.bot, args.scenario, args.durationS);
+  const { id: scenario, simulator, physics, durationS } = chosen;
+  const controller = chooseController(chosen, args.controller);
   if (running) throw new Refusal('Another simulation is running. Wait for its report, or cancel it.');
   running = true;
   try {
     const result = await runSimulation(
-      { run: randomUUID(), bot: args.bot, simulator, scenario, seed, durationS },
+      { run: randomUUID(), bot: args.bot, simulator, scenario, seed, durationS, controller },
       { signal },
     );
     if (result.outcome === 'stopped') return undefined;
     // The bot is the one the simulation says it ran.
-    const { bot, passed, measures } = result.report;
-    const report = { bot, scenario, simulator, physics, seed, durationS, passed, measures };
+    const { bot, versions, passed, why, measures } = result.report;
+    const report = { bot, scenario, simulator, physics, seed, durationS, controller, versions, passed, why, measures };
     return { hash: keepReport(folder!, report), report };
   } finally {
     running = false;
@@ -92,7 +95,7 @@ const TOOLS: Tool[] = [
   {
     name: 'run_scenario',
     description:
-      'Simulates a bot in a scenario and keeps the report; answers with the report and its hash. Only a simulation: it cannot move a real robot. The same bot, scenario, seed and duration give the same report. One at a time; cancel the call to stop it.',
+      'Simulates a bot in a scenario and keeps the report; answers with the report and its hash. Only a simulation: it cannot move a real robot. The same bot, scenario, seed, duration and controller give the same report. One at a time; cancel the call to stop it.',
     inputSchema: object(
       {
         bot: { type: 'string', description: 'An id of list_bots' },
@@ -102,8 +105,9 @@ const TOOLS: Tool[] = [
           type: 'number',
           exclusiveMinimum: 0,
           maximum: 3600,
-          description: 'Simulated seconds; 30 when left out',
+          description: 'Simulated seconds; when left out 30, or the least the scenario needs',
         },
+        controller: { type: 'string', description: 'One of the scenario; its first when left out. idle does nothing.' },
         on: { type: 'string', description: '"simulation", also when left out. Anything else is refused.' },
       },
       ['bot', 'scenario', 'seed'],

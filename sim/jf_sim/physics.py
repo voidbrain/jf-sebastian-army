@@ -1,20 +1,18 @@
-"""Robots simulated with MuJoCo: one robot in one world, and the runs the worker can ask for."""
+"""Robots simulated with MuJoCo: one robot in one world, and a camera that looks at it."""
 
 import math
 import random
-from collections.abc import Callable, Iterator
 from dataclasses import replace
 
 import mujoco
 
-from .invented import design
-from .mjcf import STEP_S, write_model
-from .robot import Robot, Wheel, read_robot
-from .scenarios import Moment, Variation, variations
+from .mjcf import write_model
+from .robot import Robot, Wheel
+from .scenarios import Moment, Variation
 from .sensors import NOISE, Readings
-from .worlds import World, flat
+from .worlds import World
 
-PROGRESS_EVERY = round(1 / STEP_S)
+SIMULATOR = f"mujoco {mujoco.__version__}"
 
 
 class Simulation:
@@ -87,7 +85,8 @@ class Simulation:
 
     @property
     def time_s(self) -> float:
-        return self.data.time
+        # Whole steps: summed up they are off by a hair, and 30 s would be a little less.
+        return round(self.data.time, 6)
 
     @property
     def height_m(self) -> float:
@@ -123,42 +122,18 @@ def varied(robot: Robot, variation: Variation) -> Robot:
     return replace(robot, parts=parts)
 
 
-def simulate(request: dict, stopping: Callable[[], bool]) -> Iterator[dict]:
-    """Yield progress messages and one report; return early, without a report, when asked to stop.
+class Camera:
+    """Pictures of a simulation, from the side and a little above; it follows the robot."""
 
-    The one scenario so far is `motors-off`: the robot is let go as it is drawn, and falls over. It passes
-    when MuJoCo warns of nothing and nothing sinks into the floor or another part. That says the model is
-    sound, not that the robot can stand.
-    """
-    robot = read_robot(design())
-    if request["bot"] != robot.name:
-        raise ValueError(f"MuJoCo runs no bot called {request['bot']}. Use {robot.name}.")
-    if request["scenario"] != "motors-off":
-        raise ValueError(f"There is no scenario called {request['scenario']}. Use motors-off.")
-    variation = variations(request["seed"], 1)[0]
-    world = flat(friction=0.8 * variation.friction)
-    simulation = Simulation(varied(robot, variation), world)
-    deepest = 0.0
-    for step in range(1, max(1, round(request["durationS"] / STEP_S)) + 1):
-        if stopping():
-            return
-        simulation.step({})
-        deepest = max(deepest, simulation.deepest_m)
-        if step % PROGRESS_EVERY == 0:
-            yield {"type": "progress", "run": request["run"], "simulatedS": step * STEP_S}
-    yield {
-        "type": "report",
-        "run": request["run"],
-        # What ran, by its own name.
-        "bot": robot.name,
-        "simulator": "mujoco",
-        "scenario": "motors-off",
-        "seed": request["seed"],
-        "passed": simulation.warnings == 0 and deepest < 0.005,
-        "measures": {
-            "warnings": simulation.warnings,
-            "deepestM": deepest,
-            "finalTiltRad": simulation.tilt_rad,
-            "finalHeightM": simulation.height_m,
-        },
-    }
+    def __init__(self, simulation: Simulation, width: int = 320, height: int = 240):
+        self.width, self.height = width, height
+        self._data = simulation.data
+        self._renderer = mujoco.Renderer(simulation.model, height, width)
+        self._view = mujoco.MjvCamera()
+        self._view.type = mujoco.mjtCamera.mjCAMERA_TRACKING
+        self._view.trackbodyid = simulation.model.body(simulation.robot.root.id).id
+        self._view.distance, self._view.azimuth, self._view.elevation = 1.0, 60, -15
+
+    def frame(self) -> bytes:
+        self._renderer.update_scene(self._data, self._view)
+        return self._renderer.render().tobytes()

@@ -28,7 +28,8 @@
         "simulator": { "$ref": "#/$defs/simulator" },
         "scenario": { "$ref": "#/$defs/name" },
         "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
-        "durationS": { "type": "number", "exclusiveMinimum": 0, "maximum": 3600 }
+        "durationS": { "type": "number", "exclusiveMinimum": 0, "maximum": 3600 },
+        "controller": { "$ref": "#/$defs/name" }
       }
     },
     "stop": {
@@ -61,7 +62,14 @@
         "simulator": { "$ref": "#/$defs/simulator" },
         "scenario": { "$ref": "#/$defs/name" },
         "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "controller": { "$ref": "#/$defs/name" },
+        "versions": {
+          "type": "object",
+          "maxProperties": 10,
+          "additionalProperties": { "type": "string", "maxLength": 100 }
+        },
         "passed": { "type": "boolean" },
+        "why": { "type": "string", "maxLength": 500 },
         "measures": {
           "type": "object",
           "maxProperties": 100,

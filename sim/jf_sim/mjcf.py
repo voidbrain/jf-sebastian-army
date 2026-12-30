@@ -7,13 +7,14 @@ design, never those of its shape.
 from xml.etree.ElementTree import Element, SubElement, indent, tostring
 
 from .motors import tuned
-from .robot import Box, Joint, Part, Robot, Vector
+from .robot import Box, Joint, Part, Robot, Vector, Wheel
 from .worlds import World
 
 STEP_S = 0.002
 # How a contact or a stop pushes back: within two steps, the least MuJoCo can hold, and without a bounce.
 HARD = f"{2 * STEP_S} 1"
 ROBOT, GROUND = "1", "2"
+PARTS, WHEELS, BLOCKS = "0.9 0.45 0.15 1", "0.15 0.15 0.18 1", "0.35 0.55 0.75 1"
 
 
 def write_model(robot: Robot, world: World) -> str:
@@ -21,14 +22,20 @@ def write_model(robot: Robot, world: World) -> str:
     # A limit written down is a limit kept, and no mass is ever guessed from a shape.
     SubElement(root, "compiler", angle="radian", autolimits="true", inertiafromgeom="false")
     SubElement(root, "option", timestep=str(STEP_S), integrator="implicitfast")
+    looks = SubElement(root, "asset")
+    squares = {"rgb1": "0.75 0.78 0.8", "rgb2": "0.6 0.64 0.68", "width": "256", "height": "256"}
+    SubElement(looks, "texture", name="squares", type="2d", builtin="checker", **squares)
+    # Squares of 0.25 m, so that a film shows how far it drives.
+    SubElement(looks, "material", name="squares", texture="squares", texrepeat="2 2", texuniform="true")
     place = SubElement(root, "worldbody")
     shade = _numbers([world.light] * 3)
     SubElement(place, "light", pos="0 0 3", dir="0 0 -1", directional="true", diffuse=shade)
     ground = {"contype": GROUND, "conaffinity": ROBOT, **_touch(world.friction)}
-    SubElement(place, "geom", name="floor", type="plane", size="0 0 1", **ground)
+    SubElement(place, "geom", name="floor", type="plane", size="0 0 1", material="squares", **ground)
     for block in world.blocks:
         box = Box(block.size_m, block.tilt_rad)
-        SubElement(place, "geom", name=block.id, pos=_numbers(block.centre_m), **_shape(box), **ground)
+        where = _numbers(block.centre_m)
+        SubElement(place, "geom", name=block.id, pos=where, rgba=BLOCKS, **_shape(box), **ground)
     _part(place, robot, robot.root, None, (0, 0, 0), world.friction)
     motors = SubElement(root, "actuator")
     for joint in robot.joints:
@@ -61,7 +68,8 @@ def _part(
     SubElement(body, "inertial", pos=centre, mass=_numbers([part.mass_kg]), fullinertia=inertia)
     # Parts meet the ground and each other; MuJoCo leaves out a part and the one that carries it.
     touch = {"contype": ROBOT, "conaffinity": "3", **_touch(friction)}
-    SubElement(body, "geom", name=part.id, pos=centre, **_shape(part.shape), **touch)
+    colour = WHEELS if isinstance(part.shape, Wheel) else PARTS
+    SubElement(body, "geom", name=part.id, pos=centre, rgba=colour, **_shape(part.shape), **touch)
     for sensor in robot.sensors:
         if sensor.part == part.id:
             at = _numbers(_minus(sensor.position_m, here))
