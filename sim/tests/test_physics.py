@@ -192,3 +192,12 @@ def test_no_motor_holds_a_joint_against_every_blow():
         simulation.step(drive)
         fastest = max(fastest, *(abs(simulation.speed(n)) / joint.speed_rad_s for n, joint in JOINTS.items()))
     assert 1.05 < fastest < 1.5
+
+
+def test_a_judge_sees_where_the_body_is_not_where_its_weight_is():
+    drawn = Simulation(ROBOT, worlds.flat()).moment
+    for variation in variations(1, 20):
+        moment = Simulation(ROBOT, worlds.flat(), variation).moment
+        assert (moment.x_m, moment.y_m, moment.height_m) == pytest.approx(
+            (drawn.x_m, drawn.y_m, drawn.height_m)
+        )
