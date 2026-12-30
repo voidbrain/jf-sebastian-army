@@ -48,7 +48,8 @@ def test_a_simulation_that_does_not_listen_ends_after_the_grace_time():
         "    time.sleep(25)\n"
         "    yield from ()\n"
     )
-    assert work(json.dumps(REQUEST) + "\n", deaf)[:2] == (1, [])
+    # Killed by the guard; before it, the worker ended itself with the code 1.
+    assert work(json.dumps(REQUEST) + "\n", deaf)[:2] == (-signal.SIGKILL, [])
 
 
 @pytest.mark.parametrize(

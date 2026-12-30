@@ -97,7 +97,7 @@ def answer(simulate: Simulate | None) -> int:
 
 
 def end_group() -> NoReturn:
-    """Kill every process of this group, from outside it: macOS can stop at the caller and spare the others."""
+    """Kill every process of this group, from outside: macOS can stop at the caller and spare the others."""
     group = os.getpgrp()
     os.setpgid(0, 0)
     try:
