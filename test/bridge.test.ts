@@ -341,3 +341,26 @@ time.sleep(30)`,
   );
   assert.deepEqual(result, { outcome: 'stopped' });
 });
+
+test('once the time limit has passed, neither a stop nor more progress changes the outcome', async () => {
+  const stop = new AbortController();
+  let taken = 0;
+  let takenAtStop = 0;
+  const later = setTimeout(() => {
+    takenAtStop = taken;
+    stop.abort();
+  }, 1300);
+  await assert.rejects(
+    misbehave(
+      `while True:
+    print(json.dumps({"type": "progress", "run": "run-1", "simulatedS": 1}), flush=True)
+    time.sleep(0.02)`,
+      { signal: stop.signal, onProgress: () => taken++, limits: { timeMs: 1000, graceMs: 800 } },
+    ),
+    refuses('time', /longer than 1 s/),
+  );
+  clearTimeout(later);
+  assert.ok(stop.signal.aborted);
+  assert.ok(takenAtStop > 0);
+  assert.equal(taken, takenAtStop);
+});
