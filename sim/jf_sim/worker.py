@@ -20,7 +20,7 @@ from typing import BinaryIO, NoReturn
 
 from jsonschema import Draft202012Validator
 
-from jf_sim import stand_in
+from jf_sim import physics, stand_in
 
 SCHEMA = json.loads((Path(__file__).parents[2] / "schema" / "run-messages.schema.json").read_text("utf-8"))
 MAX_REQUEST_BYTES = 64 * 1024
@@ -28,7 +28,7 @@ MAX_REQUEST_BYTES = 64 * 1024
 GRACE_S = 5
 
 Simulate = Callable[[dict, Callable[[], bool]], Iterator[dict]]
-SIMULATORS: dict[str, Simulate] = {"stand-in": stand_in.simulate}
+SIMULATORS: dict[str, Simulate] = {"stand-in": stand_in.simulate, "mujoco": physics.simulate}
 
 
 def check(direction: str, message: object) -> None:

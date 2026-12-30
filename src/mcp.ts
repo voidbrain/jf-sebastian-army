@@ -76,7 +76,7 @@ function runReport({ hash }: { hash: string }) {
 const TOOLS: Tool[] = [
   {
     name: 'list_bots',
-    description: 'The bots of this project. waitsFor says why one cannot be simulated yet.',
+    description: 'The bots of this project.',
     inputSchema: object({}),
     annotations: reads,
     call: () => ({ bots: BOTS }),
@@ -84,7 +84,7 @@ const TOOLS: Tool[] = [
   {
     name: 'list_scenarios',
     description:
-      'The scenarios a bot can be simulated in. physics false: a pass there proves nothing about how a robot moves.',
+      'The scenarios, with the bots each is for and what a pass in it says. physics false: it proves nothing about how a robot moves.',
     inputSchema: object({}),
     annotations: reads,
     call: () => ({ scenarios: SCENARIOS }),

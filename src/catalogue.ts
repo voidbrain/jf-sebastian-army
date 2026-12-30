@@ -3,15 +3,13 @@
 interface Bot {
   id: string;
   description: string;
-  /** Why it cannot be simulated yet. */
-  waitsFor?: string;
 }
 
 interface Scenario {
   id: string;
   description: string;
   bots: string[];
-  simulator: 'stand-in';
+  simulator: 'stand-in' | 'mujoco';
   /** False: its result says nothing about how a robot moves. */
   physics: boolean;
   /** Simulated seconds. A shorter run would end before the scenario has asked anything. */
@@ -26,7 +24,6 @@ export const BOTS: Bot[] = [
   {
     id: 'invented-balancer',
     description: 'A two-wheeler with legs and six driven joints. Its sizes, masses and motors are guesses.',
-    waitsFor: 'no simulator has loaded its model yet',
   },
 ];
 
@@ -39,15 +36,23 @@ export const SCENARIOS: Scenario[] = [
     physics: false,
     minDurationS: 1,
   },
+  {
+    id: 'motors-off',
+    description:
+      'The robot is let go with its motors off, and falls over. A pass says that its model is sound: MuJoCo loads it, warns of nothing, and nothing sinks into anything. It does not say that the robot can stand; no controller exists yet.',
+    bots: ['invented-balancer'],
+    simulator: 'mujoco',
+    physics: true,
+    minDurationS: 2,
+  },
 ];
 
 /** The scenario of this name, when it may run this bot for so long. */
 export function choose(botId: string, id: string, durationS: number, bots = BOTS, scenarios = SCENARIOS): Scenario {
-  const bot = bots.find((bot) => bot.id === botId);
-  if (!bot) throw new Refusal(`There is no bot called ${botId}. list_bots names them.`);
+  if (!bots.some((bot) => bot.id === botId))
+    throw new Refusal(`There is no bot called ${botId}. list_bots names them.`);
   const scenario = scenarios.find((scenario) => scenario.id === id);
   if (!scenario) throw new Refusal(`There is no scenario called ${id}. list_scenarios names them.`);
-  if (bot.waitsFor) throw new Refusal(`${botId} cannot be simulated: ${bot.waitsFor}.`);
   if (!scenario.bots.includes(botId))
     throw new Refusal(`The scenario ${id} is not for ${botId}. It is for ${scenario.bots.join(', ')}.`);
   const { minDurationS } = scenario;

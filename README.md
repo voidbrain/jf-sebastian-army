@@ -26,11 +26,11 @@ npm test
 npm run test:sim
 ```
 
-`npm run simulate` runs a stand-in: a few lines of arithmetic that prove the bridge works. Its report says `"simulator": "stand-in"` and proves nothing about a robot. MuJoCo takes its place with the first robot model.
+`npm run simulate` runs a stand-in: a few lines of arithmetic that prove the bridge works. Its report says `"simulator": "stand-in"` and proves nothing about a robot. It goes when a robot scenario takes its place.
 
 ## Tools for an agent
 
-`node src/mcp.ts <folder for the reports>` is an MCP server over standard input and output, with four tools: `list_bots`, `list_scenarios`, `run_scenario` and `run_report`. They only simulate: a request for a real robot is refused. Today the one scenario that runs is the stand-in, and its reports say `"physics": false`: no robot model has been simulated yet.
+`node src/mcp.ts <folder for the reports>` is an MCP server over standard input and output, with four tools: `list_bots`, `list_scenarios`, `run_scenario` and `run_report`. They only simulate: a request for a real robot is refused. Two scenarios run today. The stand-in is not physics. `motors-off` lets the invented robot go in [MuJoCo](https://mujoco.org) (Apache 2.0) with its motors off: a pass says that its model is sound, not that it can stand. It falls over; no controller exists yet.
 
 ## Where things are
 

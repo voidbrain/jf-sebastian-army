@@ -17,7 +17,7 @@ const DRAIN_MAX_MS = 2000;
 export interface RunRequest {
   run: string;
   bot: string;
-  simulator: 'stand-in';
+  simulator: 'stand-in' | 'mujoco';
   scenario: string;
   /** The same seed gives the same report. */
   seed: number;
@@ -35,7 +35,7 @@ export interface Report {
   run: string;
   /** The bot that ran. */
   bot: string;
-  simulator: 'stand-in';
+  simulator: 'stand-in' | 'mujoco';
   scenario: string;
   seed: number;
   passed: boolean;

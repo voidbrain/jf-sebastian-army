@@ -3,7 +3,7 @@ name = "jf-sim"
 version = "0.0.0"
 description = "The simulations of J. F. Sebastian Army and the worker that runs one of them"
 requires-python = ">=3.13,<3.14"
-dependencies = ["jsonschema==4.26.0"]
+dependencies = ["jsonschema==4.26.0", "mujoco-core==4.2.0", "numpy==2.6.0"]
 
 [dependency-groups]
 dev = ["pytest==9.2.0", "ruff==0.17.8"]

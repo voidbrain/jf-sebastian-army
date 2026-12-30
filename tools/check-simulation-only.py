@@ -11,13 +11,26 @@ import tomllib
 from pathlib import Path
 
 ROOT, LISTS = Path(sys.argv[1]), json.loads(sys.argv[2])
-NAMES = {"__import__", "__builtins__", "__loader__", "importlib", "eval", "exec", "compile"}
+NAMES = {
+    "__import__",
+    "__builtins__",
+    "__loader__",
+    "importlib",
+    "eval",
+    "exec",
+    "compile",
+}
 # One module reached through another, or through the interpreter's own tables.
 INSIDE = {
     "os",
     "sys",
     "builtins",
     "importlib",
+    *("ctypes", "ctypeslib", "subprocess", "socket", "multiprocessing"),
+    *(
+        "mj_loadPluginLibrary",
+        "mj_loadAllPluginLibraries",
+    ),  # MuJoCo loads any program as a plugin
     "__builtins__",
     "__globals__",
     "__subclasses__",
@@ -34,6 +47,14 @@ def docstrings(tree):
 def is_private(name):
     """`_os`: how a module names what it imported for itself."""
     return name.startswith("_") and not name.startswith("__")
+
+
+def is_allowed(file, module):
+    """A module on the list, or a part of one that is not there alone."""
+    if module in LISTS["alone"]:
+        only = LISTS["alone"][module]
+        return only is None or file in only
+    return any(module == name or module.startswith(name + ".") for name in LISTS["imports"])
 
 
 def is_module_of_another(node):
@@ -68,10 +89,10 @@ def look(file, tree):
         match node:
             case ast.Import():
                 for name in node.names:
-                    if name.name.split(".")[0] not in LISTS["imports"]:
+                    if not is_allowed(file, name.name):
                         yield f"imports {name.name}"
             case ast.ImportFrom(level=0):
-                if node.module.split(".")[0] not in LISTS["imports"]:
+                if not is_allowed(file, node.module):
                     yield f"imports {node.module}"
                 elif node.module == "os" and any(name.name not in members for name in node.names):
                     yield "uses from os"
@@ -106,7 +127,10 @@ def packages():
         if name.endswith("dependencies"):
             yield f"depends on dynamic {name}"
     extras = project.get("optional-dependencies", {}).values()
-    for needed in [*project.get("dependencies", []), *(name for extra in extras for name in extra)]:
+    for needed in [
+        *project.get("dependencies", []),
+        *(name for extra in extras for name in extra),
+    ]:
         name = re.match(r"[\w.-]+", needed)[0]
         if "@" in needed or name not in LISTS["dependencies"]:
             yield f"depends on {needed if '@' in needed else name}"
