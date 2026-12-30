@@ -3,7 +3,7 @@
 Current work ledger, reviewed 30 December 2026 against main `8271e23`, generated from [record sources](work/records) and [steps](work/tasks) by `npm run work:build`: edit those, not this file. [Areas](areas.json) · [Rules](BACKLOG-RULES.md) · [Archive](archive/README.md) · [Reading the records](#how-to-use-this-file).
 
 <!-- totals:start -->
-**Remaining effort:** 29 h agent + 1 h owner across 20 open steps of 5 features. Generated from the task files.
+**Remaining effort:** 29.25 h agent + 1 h owner across 21 open steps of 5 features. Generated from the task files.
 <!-- totals:end -->
 
 ## Work items
@@ -156,9 +156,9 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Status | Priority | Effort | Remaining | Depends on | Unlocks | Agent | Procedures | Decisions |
 |---|---|---|---|---|---|:---:|:---:|:---:|
-| 🟡 Implemented | 🔶 P2 | 🟢 Small | 0 h | — | — | — | — | — |
+| 🟡 Implemented | 🔶 P2 | 🟢 Small | 0.25 h | — | — | 🤖 | — | — |
 
-💻 **→** Next: all steps closed; verify and close the record.
+💻 **→** Next: F-001-T07 — Harness 18.2.0 and 18.3.0: written instructions are counted, the lander can ask first, the switches have their own job (Implemented; verification pending).
 
 | | |
 |---|---|
@@ -168,9 +168,10 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 **Feature steps**
 
-| Effort | Step | Estimate | Actual | Remaining | Status | Who | PRs |
-|---|---|---|---|---|---|:---:|---|
-| 🟢 Small | **Total** | 4.75 h (4 of 6 steps) | 0 h (0 of 6 steps recorded) | 0 h | 6 of 6 completed | | |
+| Effort | Step | Estimate | Actual | Remaining | Status | Areas | Who | PRs |
+|---|---|---|---|---|---|---|:---:|---|
+| 🟢 Small | <a id="f-001-t07"></a>F-001-T07 — Harness 18.2.0 and 18.3.0: written instructions are counted, the lander can ask first, the switches have their own job | — | 0 h | 0.25 h | Implemented; verification pending | foundation | 🤖 | [PR #9](https://github.com/voidbrain/jf-sebastian-army/pull/9) built |
+| 🟢 Small | **Total** | 4.75 h (4 of 7 steps) | 0 h (0 of 7 steps recorded) | 0.25 h | 6 of 7 completed | | | |
 
 <details><summary>Done steps (6)</summary>
 
@@ -192,7 +193,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Field | Value |
 |---|---|
-| PR / evidence | Steps: F-001-T01: evidence: 1 entry, newest 2026-12-30 The owner in chat: "create jf". The public repository exists since that day. · F-001-T02: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code; evidence: 1 entry, newest 2026-12-30 A reader in a fresh context, on b4b9ce71d: harness 18.0.1 is checked in CI, 46 rules with 0 open, every action pinned to a commit, links to a robot are refused with tests. CI green on pull request #2. · F-001-T03: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code; evidence: 1 entry, newest 2026-12-30 A reader in a fresh context, on b4b9ce71d: tests with the real worker show progress and one report, five wrong requests refused on both sides, the time limit with the worker and its child ended, a stop, and the kill of one that does not listen. For the size limits only the refusal was tested then; pull request #3 tests that the process is gone too. · F-001-T04: evidence: 1 entry, newest 2026-12-30 The owner's yes in chat: "protect and switch". Read on GitHub the same day: main requires check, administrators included; Dependabot alerts and security updates and CodeQL are on; the job protection is green on main. · F-001-T05: [PR #3](https://github.com/voidbrain/jf-sebastian-army/pull/3) implemented; evidence: 1 entry, newest 2026-12-30 An independent reader in a fresh context, on 07d8fe168 (main, pull request #3 merged): verified. He found two things beside it, now F-001-T06: the test of endless output failed 1 of 15 times though the bridge was right, and the check missed a module reached through a second name. · F-001-T06: [PR #4](https://github.com/voidbrain/jf-sebastian-army/pull/4) implemented; [PR #5](https://github.com/voidbrain/jf-sebastian-army/pull/5) later points of the reader; evidence: 1 entry, newest 2026-12-30 The independent reader, on 4a2a93db2 (pull request #4): verified. The test of endless output failed 0 times in 30 runs; a second name for a module is refused, also through a lambda; before the repair 4 Node and 12 Python tests failed.. — |
+| PR / evidence | Steps: F-001-T01: evidence: 1 entry, newest 2026-12-30 The owner in chat: "create jf". The public repository exists since that day. · F-001-T02: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code; evidence: 1 entry, newest 2026-12-30 A reader in a fresh context, on b4b9ce71d: harness 18.0.1 is checked in CI, 46 rules with 0 open, every action pinned to a commit, links to a robot are refused with tests. CI green on pull request #2. · F-001-T03: [PR #1](https://github.com/voidbrain/jf-sebastian-army/pull/1) implemented; [PR #2](https://github.com/voidbrain/jf-sebastian-army/pull/2) what a second reader found, repaired; step review: a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code; evidence: 1 entry, newest 2026-12-30 A reader in a fresh context, on b4b9ce71d: tests with the real worker show progress and one report, five wrong requests refused on both sides, the time limit with the worker and its child ended, a stop, and the kill of one that does not listen. For the size limits only the refusal was tested then; pull request #3 tests that the process is gone too. · F-001-T04: evidence: 1 entry, newest 2026-12-30 The owner's yes in chat: "protect and switch". Read on GitHub the same day: main requires check, administrators included; Dependabot alerts and security updates and CodeQL are on; the job protection is green on main. · F-001-T05: [PR #3](https://github.com/voidbrain/jf-sebastian-army/pull/3) implemented; evidence: 1 entry, newest 2026-12-30 An independent reader in a fresh context, on 07d8fe168 (main, pull request #3 merged): verified. He found two things beside it, now F-001-T06: the test of endless output failed 1 of 15 times though the bridge was right, and the check missed a module reached through a second name. · F-001-T06: [PR #4](https://github.com/voidbrain/jf-sebastian-army/pull/4) implemented; [PR #5](https://github.com/voidbrain/jf-sebastian-army/pull/5) later points of the reader; evidence: 1 entry, newest 2026-12-30 The independent reader, on 4a2a93db2 (pull request #4): verified. The test of endless output failed 0 times in 30 runs; a second name for a module is refused, also through a lambda; before the repair 4 Node and 12 Python tests failed. · F-001-T07: [PR #9](https://github.com/voidbrain/jf-sebastian-army/pull/9) built. — |
 | Components | — |
 | Decisions | — |
 | Opened | 2026-12-30 |
