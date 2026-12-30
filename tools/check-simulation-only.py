@@ -35,6 +35,12 @@ def is_private(name):
     return name.startswith("_") and not name.startswith("__")
 
 
+def is_module_of_another(node):
+    """`x._os` for any x but self: a module under a second name still gives what it imported for itself."""
+    own = isinstance(node.value, ast.Name) and node.value.id == "self"
+    return not own and node.attr.lstrip("_") in sys.stdlib_module_names
+
+
 def root_of(node):
     """The name a chain of attributes starts with: `a` of `a.b.c`."""
     while isinstance(node, ast.Attribute):
@@ -78,7 +84,7 @@ def look(file, tree):
             case ast.Attribute(value=ast.Name(id=base), attr="modules") if base in names["sys"]:
                 yield "uses .modules"
             case ast.Attribute() if node.attr in INSIDE or (
-                is_private(node.attr) and root_of(node) in modules
+                is_private(node.attr) and (root_of(node) in modules or is_module_of_another(node))
             ):
                 yield f"uses .{node.attr}"
             case ast.Name() if node.id in NAMES:
