@@ -4,7 +4,7 @@
   "parent": "F-001",
   "title": "Harness 18.4.0 and 18.5.0: dropped errors, fixed waits and names that do not exist are counted, a repair answers eight lines",
   "goal": "This project runs harness 18.5.0",
-  "status": "implemented",
+  "status": "closed",
   "acceptance": [
     "Every copied file is the one of v18.5.0 (check:freshness), and what stood before in the new counts is counted once in docs/instruction-counts.json, as measured",
     "check:fast, the tests and the build pass here and in CI"
@@ -31,7 +31,7 @@
   "effort": {
     "size": "small",
     "estimate": "0 h left",
-    "basis": "Built 2026-12-31; what is left is the reading by a second agent and CI. Not a measurement.",
+    "basis": "Closed 2026-12-31. No actual: a verification pass, not measured.",
     "reviewed": "2026-12-31",
     "agentHours": 0
   },
@@ -43,6 +43,10 @@
     {
       "pr": 12,
       "note": "built"
+    },
+    {
+      "pr": 13,
+      "note": "opened by NERV from coding/f-001-t08-f3e5e2b5"
     }
   ]
 }
