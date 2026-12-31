@@ -15,6 +15,8 @@
     "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-timeout=60000 --test-reporter=./tools/quiet-reporter.mjs --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/*.test.ts\" && node tools/lcov-summary.mjs",
     "coverage": "npm run test:coverage && node tools/coverage-table.mjs --write",
     "sim:install": "uv sync --project sim --locked",
+    "sim:install:other-day": "python3 -m venv node_modules/.uv && node_modules/.uv/bin/pip install --quiet uv==0.8.15 && node_modules/.uv/bin/uv sync --project sim --locked",
+    "test:other-day": "npm run sim:install:other-day && npm test",
     "test:sim": "uv run --directory sim --locked pytest",
     "lint:sim": "uv run --directory sim --locked ruff check . ../tools && uv run --directory sim --locked ruff format --check . ../tools",
     "format:sim": "uv run --directory sim --locked ruff format . ../tools",
@@ -68,7 +70,8 @@
     "work:pr": "node tools/work-items.mjs pr",
     "work:close": "node tools/work-items.mjs close",
     "coverage:browser": "node tools/browser-coverage.mjs",
-    "check:fast": "npm run format:check && npm run lint && npm run check:backlog && npm run check:rules && npm run check:rule-load && npm run check:switches && npm run check:tooling && npm run check:maintenance && npm run check:conflict-markers && npm run typecheck && npm run check:private && npm run check:unused && npm run check:simulation-only"
+    "check:fast": "npm run format:check && npm run lint && npm run check:backlog && npm run check:rules && npm run check:rule-load && npm run check:switches && npm run check:tooling && npm run check:maintenance && npm run check:conflict-markers && npm run typecheck && npm run check:private && npm run check:unused && npm run check:simulation-only && npm run check:work && npm run check:source-sizes && npm run check:integrations && npm run check:archive-recap && npm run check:fast-parts && npm run check:dependencies && npm run check:queue && npm run check:overlap",
+    "check:fast-parts": "node tools/check-fast.mjs"
   },
   "dependencies": {
     "ajv": "8.21.0"
