@@ -7,7 +7,8 @@
   "acceptance": [
     "The test of endless output reads the first messages before its limit is passed, whatever the size of the first chunk",
     "The check refuses the private name of a standard module on anything but self, so that a second name for a module does not hide it",
-    "No name in a message or a design may end in a new line, in Python as in Node"
+    "No name in a message or a design may end in a new line, in Python as in Node",
+    "2026-12-31, read on main by a reader who did not build it, closed: verified on 2026-12-30 (evidence); #4 and #5 are merged; main run 52931322231 is green with the Node tests across the bridge and the Python tests."
   ],
   "dependsOn": [
     "F-001-T05"
@@ -31,8 +32,8 @@
   "effort": {
     "size": "small",
     "estimate": "0 remaining",
-    "basis": "An estimate of 2026-12-30: 0.5 h in all. Verified 2026-12-30 by a reader who did not build it.",
-    "reviewed": "2026-12-30",
+    "basis": "An estimate of 2026-12-30: 0.5 h in all. Verified 2026-12-30 by a reader who did not build it. No actual: closed by a reader who did not build it and had no start time. Closed 2026-12-31.",
+    "reviewed": "2026-12-31",
     "agentHours": 0,
     "baselineAgentHours": 0.5
   },
@@ -40,7 +41,7 @@
   "areas": [
     "foundation"
   ],
-  "status": "verified",
+  "status": "closed",
   "prs": [
     {
       "pr": 4,
@@ -49,6 +50,10 @@
     {
       "pr": 5,
       "note": "later points of the reader"
+    },
+    {
+      "pr": 17,
+      "note": "read on main"
     }
   ],
   "evidence": [

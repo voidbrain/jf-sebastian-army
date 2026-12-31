@@ -4,7 +4,7 @@
   "parent": "F-001",
   "title": "The bridge: one Python worker per run, JSON lines, one schema on both sides",
   "goal": "Node can run a simulation, limit it and stop it",
-  "status": "verified",
+  "status": "closed",
   "acceptance": [
     "The real worker answers a request with progress and one report",
     "Both sides refuse the same wrong requests, by the same schema file",
@@ -13,7 +13,8 @@
     "What a library prints never reaches the messages",
     "A run ends in time although a process that left the group holds the output",
     "A simulation that does not listen, or holds the interpreter, ends within seconds when Node is gone",
-    "A field that stands only in the schema, the types or the worker fails a test"
+    "A field that stands only in the schema, the types or the worker fails a test",
+    "2026-12-31, read on main by a reader who did not build it, closed: verified on 2026-12-30 (evidence); #1, #2 and #3 are merged, the last with the test that the process is gone after a size limit; main run 52931322231 is green with the Node tests across the bridge and the Python tests."
   ],
   "dependsOn": [
     "F-001-T01"
@@ -39,8 +40,8 @@
   "effort": {
     "size": "small",
     "estimate": "0 remaining",
-    "basis": "Baseline from the plan of 2026-12-10. Verified 2026-12-30 by a reader who did not build it.",
-    "reviewed": "2026-12-30",
+    "basis": "Baseline from the plan of 2026-12-10. Verified 2026-12-30 by a reader who did not build it. No actual: closed by a reader who did not build it and had no start time. Closed 2026-12-31.",
+    "reviewed": "2026-12-31",
     "agentHours": 0,
     "baselineAgentHours": 1.5
   },
@@ -56,6 +57,10 @@
     {
       "pr": 2,
       "note": "what a second reader found, repaired"
+    },
+    {
+      "pr": 17,
+      "note": "read on main"
     }
   ],
   "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code",
