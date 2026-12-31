@@ -6,3 +6,7 @@ The project has no UI and no colour tokens. Its text is messages, reports, READM
 - A report names its simulator. A stand-in is called a stand-in, and a passed simulation is never called a working robot.
 - Numbers carry their unit: `0.3 m`, `20°`, `30 s`. An estimate says that it is one.
 - Dates are absolute (`2026-12-30`). One owner per fact: link to it instead of repeating it.
+
+## Errors in code
+
+- A program says what it could not do. Never catch an error and drop it: answer it (show it, return it, throw it on) or leave a comment beside it that says why nothing is done. `check:rules` refuses a new one in JavaScript and TypeScript and counts those that stand; the list only gets shorter.
