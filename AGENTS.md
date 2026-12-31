@@ -37,7 +37,7 @@ Before you open, update or merge a PR, read [pull requests](docs/agents/pull-req
 npm run check:freshness
 npm run typecheck
 npm run lint              # ESLint
-npm test                  # Node tests, the bridge with the real Python worker among them <!-- project -->
+npm test                  # Node tests, with the real Python worker <!-- project -->
 npm run lint:sim          # Ruff, lint and format of sim/ <!-- project -->
 npm run test:sim          # pytest <!-- project -->
 npm run check:simulation-only # no way to reach a real robot <!-- project -->
