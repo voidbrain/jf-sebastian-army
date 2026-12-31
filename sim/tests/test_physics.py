@@ -2,16 +2,18 @@
 
 import itertools
 import math
+import random
 from copy import deepcopy
 
 import mujoco
 import pytest
 
-from jf_sim import physics, worlds
+from jf_sim import worlds
 from jf_sim.invented import design
 from jf_sim.physics import Simulation
 from jf_sim.pose import whole
 from jf_sim.robot import Robot, read_robot
+from jf_sim.scenarios import variations
 
 ROBOT = read_robot(design())
 JOINTS = {joint.id: joint for joint in ROBOT.joints}
@@ -49,7 +51,11 @@ def test_with_its_motors_off_it_falls_over():
 
 @pytest.mark.parametrize("seed", range(20))
 def test_no_fall_drives_one_thing_into_another(seed):
-    assert report(seed=seed)["measures"]["deepestM"] < 0.004
+    variation = variations(seed, 1)[0]
+    simulation = Simulation(ROBOT, worlds.flat(0.8 * variation.friction), variation)
+    while simulation.time_s < 3:
+        simulation.step({})
+        assert simulation.deepest_m < 0.004
 
 
 @pytest.mark.parametrize(
@@ -158,40 +164,40 @@ def test_a_motor_without_its_tuned_values_is_refused_by_name():
         Simulation(read_robot(other), worlds.flat())
 
 
-REQUEST = {
-    "run": "run-1",
-    "bot": "invented-balancer",
-    "simulator": "mujoco",
-    "scenario": "motors-off",
-    "seed": 7,
-    "durationS": 3,
-}
+def test_each_part_varies_for_itself_and_the_weight_moves():
+    drawn = Simulation(ROBOT, worlds.flat())
+    shifts = []
+    for variation in variations(1, 20):
+        robot = Simulation(ROBOT, worlds.flat(), variation)
+        factors = robot.model.body_mass[1:] / drawn.model.body_mass[1:]
+        assert len({round(float(factor), 6) for factor in factors}) == len(ROBOT.parts)
+        assert all(0.8 < factor < 1.22 for factor in factors)
+        shifts.append(robot.data.subtree_com[1] - drawn.data.subtree_com[1])
+        # The shapes stay: only the weight inside them moves.
+        assert robot.model.geom("body").pos == pytest.approx(drawn.model.geom("body").pos)
+    for axis in range(3):
+        moved = [float(shift[axis]) for shift in shifts]
+        assert min(moved) < -0.002
+        assert max(moved) > 0.002
 
 
-def report(**changed) -> dict:
-    return list(physics.simulate({**REQUEST, **changed}, lambda: False))[-1]
+def test_no_motor_holds_a_joint_against_every_blow():
+    # Known and written down in F-002: driven at random, a joint is pushed beyond what its motor can brake.
+    simulation = in_the_air()
+    chance = random.Random(0)  # noqa: S311 - a repeatable run, not a secret
+    fastest = 0.0
+    for step in range(5000):
+        if step % 100 == 0:
+            drive = {name: chance.choice((-1, 1)) for name in JOINTS}
+        simulation.step(drive)
+        fastest = max(fastest, *(abs(simulation.speed(n)) / joint.speed_rad_s for n, joint in JOINTS.items()))
+    assert 1.05 < fastest < 1.5
 
 
-def test_a_run_names_what_ran_and_can_be_repeated():
-    first = report()
-    assert {name: first[name] for name in ("bot", "simulator", "scenario", "seed", "passed")} == {
-        "bot": "invented-balancer",
-        "simulator": "mujoco",
-        "scenario": "motors-off",
-        "seed": 7,
-        "passed": True,
-    }
-    assert first["measures"]["warnings"] == 0
-    assert first == report()
-    assert first["measures"] != report(seed=8)["measures"]
-
-
-def test_a_run_refuses_a_bot_and_a_scenario_it_does_not_know():
-    with pytest.raises(ValueError, match="MuJoCo runs no bot called stand-in"):
-        report(bot="stand-in")
-    with pytest.raises(ValueError, match="There is no scenario called moon"):
-        report(scenario="moon")
-
-
-def test_a_run_ends_without_a_report_when_it_is_stopped():
-    assert list(physics.simulate({**REQUEST, "durationS": 3600}, lambda: True)) == []
+def test_a_judge_sees_where_the_body_is_not_where_its_weight_is():
+    drawn = Simulation(ROBOT, worlds.flat()).moment
+    for variation in variations(1, 20):
+        moment = Simulation(ROBOT, worlds.flat(), variation).moment
+        assert (moment.x_m, moment.y_m, moment.height_m) == pytest.approx(
+            (drawn.x_m, drawn.y_m, drawn.height_m)
+        )

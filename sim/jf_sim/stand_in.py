@@ -1,7 +1,7 @@
 """A stand-in simulation: arithmetic that proves the bridge, not physics.
 
-A tilt that starts at 5 degrees and shrinks at a rate the seed chooses. It goes when a scenario can pass or
-fail for a reason of the robot (F-003-T03).
+A tilt that starts at 5 degrees and shrinks at a rate the seed chooses. It stays as the bridge's own
+test, for it answers at once.
 """
 
 import math
@@ -35,6 +35,7 @@ def simulate(request: dict, stopping: Callable[[], bool]) -> Iterator[dict]:
         "simulator": "stand-in",
         "scenario": request["scenario"],
         "seed": request["seed"],
+        "meaning": "Arithmetic, not physics: it says nothing about a robot.",
         "passed": tilt < math.radians(5),
         "measures": {"finalTiltRad": tilt},
     }

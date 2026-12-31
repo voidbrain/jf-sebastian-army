@@ -15,6 +15,7 @@
     "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-timeout=60000 --test-reporter=./tools/quiet-reporter.mjs --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/*.test.ts\" && node tools/lcov-summary.mjs",
     "coverage": "npm run test:coverage && node tools/coverage-table.mjs --write",
     "sim:install": "uv sync --project sim --locked",
+    "trials": "uv run --directory sim --locked python -m jf_sim.trials",
     "test:sim": "uv run --directory sim --locked pytest",
     "lint:sim": "uv run --directory sim --locked ruff check . ../tools && uv run --directory sim --locked ruff format --check . ../tools",
     "format:sim": "uv run --directory sim --locked ruff format . ../tools",

@@ -38,10 +38,10 @@ const schemaMessages = (direction: 'ToWorker' | 'FromWorker') =>
     $defs[direction[0]!.toLowerCase() + direction.slice(1)]!.oneOf!.map(resolve).map((shape) => [
       shape.properties!.type!.const!,
       Object.fromEntries(
-        Object.entries(shape.properties!).map(([name, field]) => [
-          name + (shape.required!.includes(name) ? '' : '?'),
-          typeOf(field),
-        ]),
+        Object.entries(shape.properties!).map(([name, field]) =>
+          // TypeScript writes `| undefined` behind the type of a field that may be left out.
+          shape.required!.includes(name) ? [name, typeOf(field)] : [`${name}?`, `${typeOf(field)} | undefined`],
+        ),
       ),
     ]),
   );
@@ -80,8 +80,13 @@ test('the worker reads every field of a request', () => {
     .filter((name) => name.endsWith('.py'))
     .map((name) => readFileSync(`sim/jf_sim/${name}`, 'utf8'))
     .join('\n');
-  const read = new Set([...python.matchAll(/\brequest\["(\w+)"\]/g)].map(([, name]) => name));
-  assert.deepEqual([...read].sort(), Object.keys(schemaMessages('ToWorker').run!).sort());
+  const read = new Set([...python.matchAll(/\brequest(?:\["|\.get\(")(\w+)"/g)].map(([, name]) => name));
+  assert.deepEqual(
+    [...read].sort(),
+    Object.keys(schemaMessages('ToWorker').run!)
+      .map((name) => name.replace('?', ''))
+      .sort(),
+  );
 });
 
 test('the real worker sends every message of the schema, with all its fields', async () => {
@@ -94,9 +99,13 @@ test('the real worker sends every message of the schema, with all its fields', a
     durationS: 1,
   };
   const sent: object[] = [];
-  const result = await runSimulation(request, { onProgress: (progress) => sent.push(progress) });
-  assert.ok(result.outcome === 'finished');
-  sent.push(result.report);
+  // The second one names who drove and what ran, and says why it failed.
+  const falls = { bot: 'invented-balancer', simulator: 'mujoco', scenario: 'balance', controller: 'idle' } as const;
+  for (const run of [request, { ...request, ...falls, durationS: 30 }]) {
+    const result = await runSimulation(run, { onProgress: (progress) => sent.push(progress) });
+    assert.ok(result.outcome === 'finished');
+    sent.push(result.report);
+  }
   // The input ends at once: that stops a run of an hour, and a scenario nobody knows fails before.
   for (const [scenario, durationS] of [
     ['stand-in', 3600],

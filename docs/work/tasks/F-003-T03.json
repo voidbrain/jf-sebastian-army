@@ -4,7 +4,7 @@
   "parent": "F-003",
   "title": "The runner: 20 varied runs, a controller that does nothing, a report and a video",
   "goal": "A pass that means something",
-  "status": "planned",
+  "status": "implemented",
   "acceptance": [
     "Balance, route and ramp each run 20 times with varied mass, friction and sensor noise, and all pass with stage 1",
     "A controller that does nothing fails all three",
@@ -29,15 +29,21 @@
     "Material scope growth or effort increase goes to the owner before adoption"
   ],
   "effort": {
-    "size": "medium",
-    "estimate": "2 h of agent time",
-    "basis": "Unchanged from the plan of 2026-12-10: the same three scenarios.",
+    "size": "small",
+    "estimate": "0.25 h of agent time",
+    "basis": "Unchanged from the plan of 2026-12-10: the same three scenarios. What remains is the check by someone who did not build it.",
     "reviewed": "2026-12-30",
-    "agentHours": 2,
+    "agentHours": 0.25,
     "baselineAgentHours": 2
   },
   "category": "code",
   "areas": [
     "worlds-checks"
+  ],
+  "prs": [
+    {
+      "pr": 8,
+      "note": "implemented"
+    }
   ]
 }

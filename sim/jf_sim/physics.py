@@ -1,29 +1,99 @@
-"""Robots simulated with MuJoCo: one robot in one world, and the runs the worker can ask for."""
+"""Robots simulated with MuJoCo: one robot in one world, and a camera that looks at it."""
 
 import math
-from collections.abc import Callable, Iterator
-from dataclasses import replace
+import random
+import sys
 
 import mujoco
 
-from .invented import design
-from .mjcf import STEP_S, write_model
-from .robot import Robot, read_robot
-from .scenarios import Variation, variations
-from .worlds import World, flat
+from .mjcf import write_model
+from .robot import Robot, Wheel
+from .scenarios import Moment, Variation
+from .sensors import NOISE, Readings
+from .worlds import World
 
-PROGRESS_EVERY = round(1 / STEP_S)
+SIMULATOR = f"mujoco {mujoco.__version__}"
+# Without this, MuJoCo writes a warning into MUJOCO_LOG.TXT in whatever folder it runs in.
+mujoco.set_mju_user_warning(lambda text: print(f"MuJoCo warned: {text}", file=sys.stderr))
+# What a robot is held still for before it is let go, in readings: one second.
+STILL = 500
+# How far the weight of a part may sit from where it is drawn. A wheel turns true.
+BODY_OFF_M, LEG_OFF_M = 0.005, 0.002
 
 
 class Simulation:
-    """A robot in a world, standing as it is drawn. It moves only by `step`."""
+    """A robot in a world, standing as it is drawn. It moves only by `step`.
 
-    def __init__(self, robot: Robot, world: World):
+    A controller gets what `read` gives; everything else here is for judges and tests.
+    """
+
+    def __init__(self, robot: Robot, world: World, variation: Variation | None = None):
         self.robot = robot
         self.model = mujoco.MjModel.from_xml_string(write_model(robot, world))
         self.data = mujoco.MjData(self.model)
         self._root = self.model.body(robot.root.id).id
+        self._noise = variation.noise if variation else 0.0
+        self._off = variation.turning_off_rad_s if variation else (0.0, 0.0, 0.0)
+        if variation:
+            self._vary(variation)
+        self._chance = random.Random(variation.seed if variation else 0)  # noqa: S311 - not a secret
         mujoco.mj_forward(self.model, self.data)
+
+    def _vary(self, variation: Variation) -> None:
+        """Each part a little lighter or heavier, with its weight a little aside; the shapes stay."""
+        for part in self.robot.parts:
+            chance = random.Random(f"{variation.seed} {part.id}")  # noqa: S311 - not a secret
+            here = self.model.body(part.id).id
+            factor = variation.mass * chance.uniform(0.9, 1.1)
+            self.model.body_mass[here] *= factor
+            self.model.body_inertia[here] *= factor
+            most = BODY_OFF_M if part == self.robot.root else LEG_OFF_M
+            if not isinstance(part.shape, Wheel):
+                self.model.body_ipos[here] += [chance.uniform(-most, most) for _ in range(3)]
+        mujoco.mj_setConst(self.model, self.data)
+
+    def hold(self) -> list[Readings]:
+        """What the sensors tell in the second in which it is held still, before it is let go."""
+        if self.time_s > 0:
+            raise ValueError("The robot has been let go: nobody holds it still any more.")
+        return [self.read() for _ in range(STILL)]
+
+    def place(self, pose: dict[str, float], tilt_rad: float) -> None:
+        """Before the first step: put it on its wheels in this pose, tilted about y."""
+        for joint, angle in pose.items():
+            self.data.joint(joint).qpos[0] = angle
+        half = tilt_rad / 2
+        self.data.qpos[:7] = [0, 0, 0, math.cos(half), 0, math.sin(half), 0]
+        mujoco.mj_kinematics(self.model, self.data)
+        wheels = [part for part in self.robot.parts if isinstance(part.shape, Wheel)]
+        x = sum(float(self.data.body(wheel.id).xipos[0]) for wheel in wheels) / len(wheels)
+        lowest = min(float(self.data.body(wheel.id).xipos[2]) - wheel.shape.radius_m for wheel in wheels)
+        # A hair into the floor, so that rounding never leaves it hanging above.
+        self.data.qpos[0], self.data.qpos[2] = -x, -lowest - 1e-7
+        mujoco.mj_forward(self.model, self.data)
+
+    def read(self) -> Readings:
+        """What the sensors tell now, each a little wrong."""
+
+        def near(value: float, noise: float) -> float:
+            return float(value) + self._chance.gauss(0, noise * self._noise)
+
+        imu = next(sensor.id for sensor in self.robot.sensors if sensor.kind == "inertial")
+        acceleration = self.data.sensor(f"{imu}-acceleration").data
+        if self.time_s == 0:
+            # Held still until it is let go: it feels its weight, and not the fall that is about to begin.
+            acceleration = -self.data.site(imu).xmat.reshape(3, 3).T @ self.model.opt.gravity
+        joints = [joint.id for joint in self.robot.joints]
+        return Readings(
+            time_s=self.time_s,
+            acceleration_m_s2=tuple(near(value, NOISE.acceleration_m_s2) for value in acceleration),
+            turning_rad_s=tuple(
+                near(value + off, NOISE.turning_rad_s)
+                for value, off in zip(self.data.sensor(f"{imu}-turning").data, self._off, strict=True)
+            ),
+            angles_rad={joint: near(self.angle(joint), NOISE.angle_rad) for joint in joints},
+            speeds_rad_s={joint: near(self.speed(joint), NOISE.speed_rad_s) for joint in joints},
+        )
 
     def step(self, drive: dict[str, float]) -> None:
         """One step, with each motor given its share of the voltage, from -1 to 1; one not named gets 0."""
@@ -38,13 +108,26 @@ class Simulation:
         return float(self.data.joint(joint).qvel[0])
 
     @property
+    def moment(self) -> Moment:
+        x, y, z = (float(value) for value in self._body)
+        # How far its left side is up.
+        roll = math.asin(max(-1.0, min(1.0, float(self.data.xmat[self._root][7]))))
+        return Moment(self.time_s, x, y, z, self.tilt_rad, roll)
+
+    @property
     def time_s(self) -> float:
-        return self.data.time
+        # Whole steps: summed up they are off by a hair, and 30 s would be a little less.
+        return round(self.data.time, 6)
+
+    @property
+    def _body(self):
+        """The middle of its shape: the weight inside it sits elsewhere in every run."""
+        return self.data.geom(self.robot.root.id).xpos
 
     @property
     def height_m(self) -> float:
         """Of the centre of the body above the floor."""
-        return float(self.data.xipos[self._root][2])
+        return float(self._body[2])
 
     @property
     def tilt_rad(self) -> float:
@@ -62,55 +145,18 @@ class Simulation:
         return sum(int(warning.number) for warning in self.data.warning)
 
 
-def varied(robot: Robot, variation: Variation) -> Robot:
-    """The same robot, a little lighter or heavier."""
-    parts = tuple(
-        replace(
-            part,
-            mass_kg=part.mass_kg * variation.mass,
-            inertia_kg_m2=tuple(value * variation.mass for value in part.inertia_kg_m2),
-        )
-        for part in robot.parts
-    )
-    return replace(robot, parts=parts)
+class Camera:
+    """Pictures of a simulation, from the side and a little above; it follows the robot."""
 
+    def __init__(self, simulation: Simulation, width: int = 320, height: int = 240):
+        self.width, self.height = width, height
+        self._data = simulation.data
+        self._renderer = mujoco.Renderer(simulation.model, height, width)
+        self._view = mujoco.MjvCamera()
+        self._view.type = mujoco.mjtCamera.mjCAMERA_TRACKING
+        self._view.trackbodyid = simulation.model.body(simulation.robot.root.id).id
+        self._view.distance, self._view.azimuth, self._view.elevation = 1.0, 60, -15
 
-def simulate(request: dict, stopping: Callable[[], bool]) -> Iterator[dict]:
-    """Yield progress messages and one report; return early, without a report, when asked to stop.
-
-    The one scenario so far is `motors-off`: the robot is let go as it is drawn, and falls over. It passes
-    when MuJoCo warns of nothing and nothing sinks into the floor or another part. That says the model is
-    sound, not that the robot can stand.
-    """
-    robot = read_robot(design())
-    if request["bot"] != robot.name:
-        raise ValueError(f"MuJoCo runs no bot called {request['bot']}. Use {robot.name}.")
-    if request["scenario"] != "motors-off":
-        raise ValueError(f"There is no scenario called {request['scenario']}. Use motors-off.")
-    variation = variations(request["seed"], 1)[0]
-    world = flat(friction=0.8 * variation.friction)
-    simulation = Simulation(varied(robot, variation), world)
-    deepest = 0.0
-    for step in range(1, max(1, round(request["durationS"] / STEP_S)) + 1):
-        if stopping():
-            return
-        simulation.step({})
-        deepest = max(deepest, simulation.deepest_m)
-        if step % PROGRESS_EVERY == 0:
-            yield {"type": "progress", "run": request["run"], "simulatedS": step * STEP_S}
-    yield {
-        "type": "report",
-        "run": request["run"],
-        # What ran, by its own name.
-        "bot": robot.name,
-        "simulator": "mujoco",
-        "scenario": "motors-off",
-        "seed": request["seed"],
-        "passed": simulation.warnings == 0 and deepest < 0.005,
-        "measures": {
-            "warnings": simulation.warnings,
-            "deepestM": deepest,
-            "finalTiltRad": simulation.tilt_rad,
-            "finalHeightM": simulation.height_m,
-        },
-    }
+    def frame(self) -> bytes:
+        self._renderer.update_scene(self._data, self._view)
+        return self._renderer.render().tobytes()

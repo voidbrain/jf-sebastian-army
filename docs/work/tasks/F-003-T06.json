@@ -38,5 +38,11 @@
   "category": "code",
   "areas": [
     "worlds-checks"
+  ],
+  "prs": [
+    {
+      "pr": 8,
+      "note": "the scenarios of the legs, with the invented robot; open until all run with the real design"
+    }
   ]
 }

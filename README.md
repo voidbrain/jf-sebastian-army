@@ -24,13 +24,14 @@ npm run sim:install   # Python packages, into sim/.venv
 npm run simulate      # one run of the stand-in simulation, through the bridge
 npm test
 npm run test:sim
+npm run trials -- "$PWD/coverage/trials"   # all scenarios twenty times: reports and films, some minutes
 ```
 
-`npm run simulate` runs a stand-in: a few lines of arithmetic that prove the bridge works. Its report says `"simulator": "stand-in"` and proves nothing about a robot. It goes when a robot scenario takes its place.
+`npm run simulate` runs a stand-in: a few lines of arithmetic that prove the bridge works. Its report says `"simulator": "stand-in"` and proves nothing about a robot. It stays as the bridge's own test.
 
 ## Tools for an agent
 
-`node src/mcp.ts <folder for the reports>` is an MCP server over standard input and output, with four tools: `list_bots`, `list_scenarios`, `run_scenario` and `run_report`. They only simulate: a request for a real robot is refused. Two scenarios run today. The stand-in is not physics. `motors-off` lets the invented robot go in [MuJoCo](https://mujoco.org) (Apache 2.0) with its motors off: a pass says that its model is sound, not that it can stand. It falls over; no controller exists yet.
+`node src/mcp.ts <folder for the reports>` is an MCP server over standard input and output, with four tools: `list_bots`, `list_scenarios`, `run_scenario` and `run_report`. They only simulate: a request for a real robot is refused. The stand-in is not physics. The other scenarios run in [MuJoCo](https://mujoco.org) (Apache 2.0). `motors-off` lets the invented robot fall and says only that its model is sound. In the others it balances, drives a square, climbs a ramp, stands up, crouches and meets a step under one wheel. All of it is an invented robot with guessed sizes, motors and sensor noise: a pass says nothing yet about a robot that will be built.
 
 ## Where things are
 

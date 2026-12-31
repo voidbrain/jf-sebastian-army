@@ -30,6 +30,7 @@ const PYTHON_IMPORTS = [
   ...[
     'collections',
     'dataclasses',
+    'hashlib',
     'json',
     'math',
     'os',
@@ -37,9 +38,11 @@ const PYTHON_IMPORTS = [
     'random',
     'select',
     'signal',
+    'struct',
     'sys',
     'threading',
     'time',
+    'zlib',
   ],
   ...['typing', 'jsonschema', 'jf_sim'],
 ];

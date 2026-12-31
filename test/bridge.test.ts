@@ -52,6 +52,7 @@ test('a run gives progress and then a report that names its simulator', async ()
     simulator: 'stand-in',
     scenario: 'stand-in',
     seed: 7,
+    meaning: 'Arithmetic, not physics: it says nothing about a robot.',
     passed: true,
   });
   assert.ok(measures.finalTiltRad! > 0 && measures.finalTiltRad! < 0.09);
@@ -204,7 +205,7 @@ const misbehaviour: [string, string, BridgeErrorCode, RegExp][] = [
   ['an answer for another run', `print('{"type": "stopped", "run": "run-2"}')`, 'message', /another run/],
   [
     'a report for another bot',
-    'del request["durationS"]\nprint(json.dumps({**request, "type": "report", "bot": "tail", "passed": True, "measures": {}}))',
+    'del request["durationS"]\nprint(json.dumps({**request, "type": "report", "bot": "tail", "meaning": "x", "passed": True, "measures": {}}))',
     'message',
     /another run/,
   ],

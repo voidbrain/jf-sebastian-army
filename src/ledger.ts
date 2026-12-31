@@ -7,10 +7,14 @@ export interface Entry {
   bot: string;
   scenario: string;
   simulator: string;
+  meaning: string;
   physics: boolean;
   seed: number;
   durationS: number;
+  controller?: string;
+  versions?: Record<string, string>;
   passed: boolean;
+  why?: string;
   measures: Record<string, number>;
 }
 
