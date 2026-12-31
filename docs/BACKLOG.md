@@ -3,7 +3,7 @@
 Current work ledger, reviewed 30 December 2026 against main `8271e23`, generated from [record sources](work/records) and [steps](work/tasks) by `npm run work:build`: edit those, not this file. [Areas](areas.json) · [Rules](BACKLOG-RULES.md) · [Archive](archive/README.md) · [Reading the records](#how-to-use-this-file).
 
 <!-- totals:start -->
-**Remaining effort:** 29.25 h agent + 1 h owner across 21 open steps of 5 features. Generated from the task files.
+**Remaining effort:** 29 h agent + 1 h owner across 20 open steps of 5 features. Generated from the task files.
 <!-- totals:end -->
 
 ## Work items
@@ -16,9 +16,9 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Status | Priority | Effort | Remaining | Depends on | Unlocks | Agent | Procedures | Decisions |
 |---|---|---|---|---|---|:---:|:---:|:---:|
-| 🔴 Open | 🔶 P2 | 🟡 Medium | 1.75 h agent + 0.25 h owner | — | [F-003-T01](#f-003-t01), [F-003-T06](#f-003-t06) | 🤖 | ⏳ 🧑‍🔧 | — |
+| 🔴 Open | 🔶 P2 | 🟡 Medium | 1.5 h agent + 0.25 h owner | — | [F-003-T06](#f-003-t06) | 🤖 | ⏳ 🧑‍🔧 | — |
 
-💻 **→** Next: F-002-T02 — Write the model for MuJoCo, and load it (Implemented; verification pending).
+💻 **→** Next: F-002-T03 — The real design in, with its tuned values in one file (Planned).
 
 | | |
 |---|---|
@@ -30,16 +30,16 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Effort | Step | Estimate | Actual | Remaining | Status | Depends on | Unlocks | Areas | Who | PRs |
 |---|---|---|---|---|---|---|---|---|:---:|---|
-| 🟢 Small | <a id="f-002-t02"></a>F-002-T02 — Write the model for MuJoCo, and load it | 3 h | 0 h | 0.25 h | Implemented; verification pending | — | [F-002-T03](#f-002-t03), [F-003-T01](#f-003-t01) | robot-models | 🤖 | [PR #7](https://github.com/voidbrain/jf-sebastian-army/pull/7) implemented |
-| 🟡 Medium | <a id="f-002-t03"></a>F-002-T03 — The real design in, with its tuned values in one file | 1.5 h | 0 h | 1.5 h | Planned | [F-002-T02](#f-002-t02) | [F-002-T04](#f-002-t04), [F-003-T06](#f-003-t06) | robot-models | ⏳ 🤖 | — |
+| 🟡 Medium | <a id="f-002-t03"></a>F-002-T03 — The real design in, with its tuned values in one file | 1.5 h | 0 h | 1.5 h | Planned | — | [F-002-T04](#f-002-t04), [F-003-T06](#f-003-t06) | robot-models | 🤖 | — |
 | 🟢 Small | <a id="f-002-t04"></a>F-002-T04 — Owner: look over the tuned values | — | 0 h | 0 h agent + 0.25 h owner | Planned | [F-002-T03](#f-002-t03) | — | robot-models | ⏳ 🧑‍🔧 | — |
-| 🟡 Medium | **Total** | 7.5 h (3 of 5 steps) | 0 h (0 of 5 steps recorded) | 1.75 h agent + 0.25 h owner | 2 of 5 completed | | | | | |
+| 🟡 Medium | **Total** | 7.5 h (3 of 5 steps) | 0 h (0 of 5 steps recorded) | 1.5 h agent + 0.25 h owner | 3 of 5 completed | | | | | |
 
-<details><summary>Done steps (2)</summary>
+<details><summary>Done steps (3)</summary>
 
 | Effort | Step | Estimate | Actual | Status | PRs |
 |---|---|---|---|---|---|
 | 🟢 Small | <a id="f-002-t01"></a>F-002-T01 — The robot between design and simulator: bodies, six joints, motors, sensors | 3 h | 0 h | Verified | [PR #4](https://github.com/voidbrain/jf-sebastian-army/pull/4) implemented; [PR #5](https://github.com/voidbrain/jf-sebastian-army/pull/5) later points of the reader |
+| — | <a id="f-002-t02"></a>F-002-T02 — Write the model for MuJoCo, and load it | 3 h | 0 h | Completed | [PR #7](https://github.com/voidbrain/jf-sebastian-army/pull/7) implemented; [PR #14](https://github.com/voidbrain/jf-sebastian-army/pull/14) opened by NERV from coding/f-002-t02-f5acf6fc |
 | — | <a id="f-002-t05"></a>F-002-T05 — Owner: choose the robot from the pictures | — | 0 h | Completed | — |
 
 </details>
@@ -47,11 +47,11 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 <details>
 <summary>Next action, estimates and evidence</summary>
 
-[Full notes & evidence](work/records/F-002.md)
+[Full notes & evidence](work/records/F-002.md) · [Notes](work/notes/F-002/)
 
 | Field | Value |
 |---|---|
-| PR / evidence | Steps: F-002-T01: [PR #4](https://github.com/voidbrain/jf-sebastian-army/pull/4) implemented; [PR #5](https://github.com/voidbrain/jf-sebastian-army/pull/5) later points of the reader; evidence: 1 entry, newest 2026-12-30 The independent reader, on 4a2a93db2 (pull request #4): verified. The rule on inertia gave no wrong answer for 300,000 random solids; the form of a design is read, and a wrong one refused, correctly. No simulator has loaded the robot. · F-002-T02: [PR #7](https://github.com/voidbrain/jf-sebastian-army/pull/7) implemented · F-002-T05: evidence: 1 entry, newest 2026-12-30 The owner in chat, from two pictures: "b. skip a". B is the two-wheeler with legs; the plain two-wheeler is out.. — |
+| PR / evidence | Steps: F-002-T01: [PR #4](https://github.com/voidbrain/jf-sebastian-army/pull/4) implemented; [PR #5](https://github.com/voidbrain/jf-sebastian-army/pull/5) later points of the reader; evidence: 1 entry, newest 2026-12-30 The independent reader, on 4a2a93db2 (pull request #4): verified. The rule on inertia gave no wrong answer for 300,000 random solids; the form of a design is read, and a wrong one refused, correctly. No simulator has loaded the robot. · F-002-T02: [PR #7](https://github.com/voidbrain/jf-sebastian-army/pull/7) implemented; [PR #14](https://github.com/voidbrain/jf-sebastian-army/pull/14) opened by NERV from coding/f-002-t02-f5acf6fc · F-002-T05: evidence: 1 entry, newest 2026-12-30 The owner in chat, from two pictures: "b. skip a". B is the two-wheeler with legs; the plain two-wheeler is out.. — |
 | Components | — |
 | Decisions | — |
 | Opened | 2026-12-30 |
@@ -110,7 +110,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Status | Priority | Effort | Remaining | Depends on | Unlocks | Agent | Procedures | Decisions |
 |---|---|---|---|---|---|:---:|:---:|:---:|
-| 🔴 Open | 🔶 P2 | 🟣 Very large | 13.5 h agent + 0.5 h owner | [F-002-T02](#f-002-t02), [F-004-T01](#f-004-t01), [F-002-T03](#f-002-t03) | [F-004-T01](#f-004-t01), [F-005-T01](#f-005-t01) | ⏳ | ⏳ 🧑‍🔧 | — |
+| 🔴 Open | 🔶 P2 | 🟣 Very large | 13.5 h agent + 0.5 h owner | [F-004-T01](#f-004-t01), [F-002-T03](#f-002-t03) | [F-004-T01](#f-004-t01), [F-005-T01](#f-005-t01) | 🤖 | ⏳ 🧑‍🔧 | — |
 
 💻 **→** Next: F-003-T01 — Worlds as code: floor, ramp, obstacles, a bump under one wheel (Planned).
 
@@ -124,7 +124,7 @@ Bugs (B-) and features (F-) in one list, most urgent first.
 
 | Effort | Step | Estimate | Actual | Remaining | Status | Depends on | Unlocks | Areas | Who |
 |---|---|---|---|---|---|---|---|---|:---:|
-| 🟡 Medium | <a id="f-003-t01"></a>F-003-T01 — Worlds as code: floor, ramp, obstacles, a bump under one wheel | 2 h | 0 h | 2 h | Planned | [F-002-T02](#f-002-t02) | [F-003-T02](#f-003-t02) | worlds-checks | ⏳ 🤖 |
+| 🟡 Medium | <a id="f-003-t01"></a>F-003-T01 — Worlds as code: floor, ramp, obstacles, a bump under one wheel | 2 h | 0 h | 2 h | Planned | — | [F-003-T02](#f-003-t02) | worlds-checks | 🤖 |
 | 🟡 Medium | <a id="f-003-t02"></a>F-003-T02 — Controller, stage 1: balance and drive with the legs held in one pose | 2.5 h | 0 h | 2.5 h | Planned | [F-003-T01](#f-003-t01) | [F-003-T03](#f-003-t03) | worlds-checks | ⏳ 🤖 |
 | 🟡 Medium | <a id="f-003-t03"></a>F-003-T03 — The runner: 20 varied runs, a controller that does nothing, a report and a video | 2 h | 0 h | 2 h | Planned | [F-003-T02](#f-003-t02) | [F-003-T05](#f-003-t05), [F-004-T01](#f-004-t01) | worlds-checks | ⏳ 🤖 |
 | 🔴 Large | <a id="f-003-t05"></a>F-003-T05 — Controller, stage 2: legs that stand up, crouch and keep the body level | 5 h | 0 h | 5 h | Planned | [F-003-T03](#f-003-t03) | [F-003-T06](#f-003-t06) | worlds-checks | ⏳ 🤖 |
