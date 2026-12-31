@@ -9,7 +9,8 @@
     "A promise rejected after a run has settled signals no process",
     "A process that left the group and keeps writing after a stop does not hold the run",
     "A simulation that exits is told as a failure, and Python does not abort",
-    "The check refuses a module reached through the private name of another, navigator and dynamic dependencies; it allows process.cwd, process.stdin, a field called global and an attribute called modules"
+    "The check refuses a module reached through the private name of another, navigator and dynamic dependencies; it allows process.cwd, process.stdin, a field called global and an attribute called modules",
+    "2026-12-31, read on main by a reader who did not build it, closed: verified on 2026-12-30 (evidence); #3 is merged; the two things found beside it were F-001-T06; main run 52931322231 is green with the Node tests across the bridge and the Python tests."
   ],
   "dependsOn": [
     "F-001-T03"
@@ -37,8 +38,8 @@
   "effort": {
     "size": "small",
     "estimate": "0 remaining",
-    "basis": "An estimate of 2026-12-30: 0.75 h in all. Verified 2026-12-30 by a reader who did not build it.",
-    "reviewed": "2026-12-30",
+    "basis": "An estimate of 2026-12-30: 0.75 h in all. Verified 2026-12-30 by a reader who did not build it. No actual: closed by a reader who did not build it and had no start time. Closed 2026-12-31.",
+    "reviewed": "2026-12-31",
     "agentHours": 0,
     "baselineAgentHours": 0.75
   },
@@ -46,11 +47,15 @@
   "areas": [
     "foundation"
   ],
-  "status": "verified",
+  "status": "closed",
   "prs": [
     {
       "pr": 3,
       "note": "implemented"
+    },
+    {
+      "pr": 17,
+      "note": "read on main"
     }
   ],
   "evidence": [

@@ -4,12 +4,13 @@
   "parent": "F-001",
   "title": "Harness, Node 24 TypeScript, and Python in sim/, all checked in CI",
   "goal": "A project where every rule has its answer and every check runs",
-  "status": "verified",
+  "status": "closed",
   "acceptance": [
     "Harness 18.0.1 is applied; check:harness finds no difference in a copied file",
     "check:rules finds no rule without an answer",
     "CI runs format, lint, types and tests for Node, and Ruff and pytest for Python, with every action pinned to a commit",
-    "Code that opens a link to a real robot is refused by check:simulation-only, and tests break the rule by import, by dependency and by the usual ways round"
+    "Code that opens a link to a real robot is refused by check:simulation-only, and tests break the rule by import, by dependency and by the usual ways round",
+    "2026-12-31, read on main by a reader who did not build it, closed: verified on 2026-12-30 (evidence); #1 and #2 are merged; on main each of the 109 copied files is the one of the release that .harness.json names now, 18.6.0 (compared by hash); main run 52931322231 is green with the Node tests across the bridge and the Python tests."
   ],
   "dependsOn": [],
   "resources": [
@@ -34,8 +35,8 @@
   "effort": {
     "size": "small",
     "estimate": "0 remaining",
-    "basis": "Baseline from the plan of 2026-12-10. Verified 2026-12-30 by a reader who did not build it.",
-    "reviewed": "2026-12-30",
+    "basis": "Baseline from the plan of 2026-12-10. Verified 2026-12-30 by a reader who did not build it. No actual: closed by a reader who did not build it and had no start time. Closed 2026-12-31.",
+    "reviewed": "2026-12-31",
     "agentHours": 0,
     "baselineAgentHours": 2
   },
@@ -51,6 +52,10 @@
     {
       "pr": 2,
       "note": "what a second reader found, repaired"
+    },
+    {
+      "pr": 17,
+      "note": "read on main"
     }
   ],
   "review": "a reader in a fresh context, 2026-12-30: no must-fix; its should-fix findings in code, check and texts are repaired in the same change, each code repair with a test. A second reader, 2026-12-30: ready, no must-fix; ten findings, repaired in pull request #2, a failing test first for each repair in code",
