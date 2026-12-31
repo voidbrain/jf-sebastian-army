@@ -41,6 +41,16 @@
     {
       "pr": 9,
       "note": "built"
+    },
+    {
+      "pr": 10,
+      "note": "opened by NERV from coding/f-001-t07-e6a3eacc"
+    }
+  ],
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "text": "Checked on main after PR #9 (job branch of F-001-T07): .harness.json:6 reads 18.3.0; check:freshness lists no copied file out of date; docs/instruction-counts.json is tracked; format:check, lint, check:backlog, check:rules, check:rule-load, check:tooling, check:maintenance, typecheck, check:private and check:unused pass here. Still to look at: check:simulation-only needs the Python packages (not installed here), check:switches cannot read Claude Code's settings here (EPERM), and CI's runs on PR #9 (the job switches among them) could not be read (gh unavailable)."
     }
   ]
 }
